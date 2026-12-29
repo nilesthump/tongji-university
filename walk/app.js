@@ -1,6 +1,6 @@
 import * as T from './three.module.js';
 import {World} from './motion.js';
-import {CampusScene} from './scene.js';
+import {CampusScene} from './scene.js?v=ff2190c6';
 import {createUI} from './ui.js';
 
 const campus=location.hash==='#jiading'?'jiading':'siping';
@@ -37,7 +37,7 @@ async function start(){
       ui.fallback('图形设备已断开，刷新页面可重新进入。');
     });
   }else{
-    const {SoftwareRenderer}=await import('./software.js');
+    const {SoftwareRenderer}=await import('./software.js?v=8dfdd00f');
     renderer=new SoftwareRenderer(canvas);
   }
   ui.progress('正在布置教学楼和教室…');
