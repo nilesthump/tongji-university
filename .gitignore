@@ -4,3 +4,5 @@ __pycache__/
 *.pyc
 *.blend[0-9]*
 /Tongji-Campuses.html
+
+node_modules/

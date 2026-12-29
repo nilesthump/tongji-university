@@ -1,6 +1,24 @@
 # 同济大学 · 校园三维模型
 
-[在线浏览四平路校区](https://nilesthump.github.io/tongji-university/#siping)　·　[在线浏览嘉定校区](https://nilesthump.github.io/tongji-university/#jiading)　·　[高校目录](https://nilesthump.github.io/universities/)
+[步行漫游四平路](https://nilesthump.github.io/tongji-university/walk.html#siping)　·　[步行漫游嘉定](https://nilesthump.github.io/tongji-university/walk.html#jiading)　·　[切换鸟瞰](https://nilesthump.github.io/tongji-university/)　·　[高校目录](https://nilesthump.github.io/universities/)
+
+## 第一人称漫游
+
+从教室后排出发，沿中间过道走向讲台，或从后门进入楼道。沿楼道走到尽头可以上楼。要去室外，在一层门厅向两侧的外门走。也可以直接打开地图，选择楼外入口或校园地标。
+
+| 四平路 · 教学北楼 | 嘉定 · 安楼 |
+| --- | --- |
+| [![教学北楼教室](walk/siping-room.jpg)](https://nilesthump.github.io/tongji-university/walk.html#siping) | [![安楼教室](walk/jiading-room.jpg)](https://nilesthump.github.io/tongji-university/walk.html#jiading) |
+| [下载教学北楼四层室内 GLB](models/siping-interior.glb) | [下载安楼四层室内 GLB](models/jiading-interior.glb) |
+
+- **手机**　拖动左下角摇杆走动，滑动画面转头。靠近座位时点「坐下」或「起立」。点小地图选地点或切换校区。
+- **电脑**　WASD 行走，Shift 加速，拖动鼠标或按方向键观察，L 锁定鼠标，Esc 释放。E 坐下或起立，M 打开地图，R 回起点。
+- **可进楼范围**　四平路教学北楼和教学南楼。嘉定安、博、诚、复、华、德、迩、广楼及场景中的教学楼东翼。复楼有两个主翼。其余建筑和架空连廊目前只展示外观。
+- **比例与依据**　1 单位代表 1 米。站立视高 1.63 米，坐姿视高 1.17 米，桌高 0.75 米，座高 0.445 米。楼内用走廊、门厅、两跑楼梯、分列课桌和独立课桌等组合出不同布置。共有 616 间示意教室，M 开头的门牌是模型编号。数量、平面位置、配色和家具布置含估计值，不能当作实测记录。详见[室内照片、采购数据和尺寸说明](walk/sources.md)。
+
+教学北楼与安楼另有独立 GLB，包含外墙、四层、楼梯、教室、家具、标牌和两台相机。导入 Blender 后切到材质预览，从相机列表选择「教室 M113」「教室 M107」或「走廊」。使用各自的楼栋局部坐标，楼栋根节点的 extras 提供在校园模型中的位置与角度。网页按距离生成室内空间，浏览时只下载当前校区的室外 GLB 和步行数据。
+
+## 鸟瞰与室外模型
 
 四平路和嘉定各有一份可独立打开的 GLB。两份模型根据校园总平面图手工定位，用航拍和建筑资料调整楼群、屋顶与立面。每个校区可定位 18 个地标。
 
@@ -27,7 +45,7 @@
 
 [![嘉定图书馆、同心楼和教学连廊近景](previews/jiading-detail.jpg)](previews/jiading-detail.jpg)
 
-## 打开与浏览
+## 鸟瞰操作
 
 - **直接打开**　[下载整个学校项目](https://github.com/nilesthump/tongji-university/archive/refs/heads/main.zip)并解压，在浏览器中打开 `index.html`。选择校区后点击「打开本地 GLB」，选择 `models` 下的同名模型。桌面浏览器支持 WebGL 2 时可进入三维视图。
 - **本地服务**　在仓库根目录运行 `python -m http.server 8000 --bind 127.0.0.1`，打开 [四平路](http://127.0.0.1:8000/index.html#siping) 或 [嘉定](http://127.0.0.1:8000/index.html#jiading)。切换校区时自动读取模型。
@@ -41,6 +59,35 @@
 | 按图层检查 | 「图层」可切换建筑、路面标线、树木、道路与铺装、运动场、水系和地面 |
 | 切换视角 | 点击俯视按钮切换轴测与俯视，点击指北针朝北，按 Home 复位 |
 
+## 本地运行与验证
+
+在学校仓库根目录启动静态 HTTP 服务，打开 [第一人称漫游](http://127.0.0.1:8000/walk.html#siping)。请用 HTTP 打开 ES 模块。网页附带 Three.js 和 CPU 光栅渲染器，无需安装前端运行时或访问第三方 CDN。浏览器不支持 WebGL 2 时自动降低渲染分辨率并关闭实时阴影。单文件离线导出包含鸟瞰，步行模式由完整仓库或在线站点提供。
+
+```sh
+python -m http.server 8000 --bind 127.0.0.1
+```
+
+用 Node 24 运行步行校验。检查每栋楼的出入口、每间教室的前后门、座位碰撞、中间过道、上下楼、目的地和边界。
+
+```sh
+node walk/verify.mjs
+```
+
+要重新生成两栋独立室内 GLB，请安装 Noto Sans CJK SC 字体。导出脚本支持用环境变量 `TONGJI_FONT` 指定字体文件。
+
+```sh
+npm install --no-save --package-lock=false @napi-rs/canvas@1.2.1
+node walk/export-interiors.mjs
+```
+
+如需重建浏览器端的 [Three.js 模块](walk/THREE-LICENSE.txt)，运行以下命令。
+
+```sh
+npm install --no-save --package-lock=false three@0.180.0 esbuild@0.28.2
+npx esbuild walk/vendor-entry.mjs --bundle --format=esm --minify --legal-comments=inline --outfile=walk/three.module.js
+sed -i 's/[[:blank:]]*$//' walk/three.module.js
+```
+
 ## 修改和导出
 
 `siping.py` 和 `jiading.py` 存放各自校区的位置、轮廓、高度及地标。`campus.py` 生成建筑、场地、道路与植被，并将节点、材质、图层和地标写入 glTF 2.0。以下命令在 Python 3.12 环境测试。
@@ -48,6 +95,7 @@
 ```sh
 python -m pip install -r requirements.txt
 python build.py
+python walk/export.py
 python verify.py
 ```
 
@@ -71,8 +119,8 @@ python verify.py Tongji-Campuses.html
 
 这是非官方的校园展示模型，使用不同年份的公开资料，按局部平面坐标绘制。每单位约为 1 米，Y 轴向上。两校区各有自己的原点。模型元数据 `extras` 记录了比例、北向和地标坐标，节点的 `extras.layer` 可用于过滤图层。
 
-没有原始多角度航测照片、地面控制点或完整竣工图。楼高、窗格、屋顶设备、支路与树位多为估算或程序化布置。四平路未覆盖铁岭路等外围宿舍，嘉定省略嘉实广场等校外街区。没有建模建筑内部、地下设施或地势高差。请勿用于测绘、施工或导航。
+没有原始多角度航测照片、地面控制点或完整竣工图。楼高、窗格、屋顶设备、支路与树位多为估算或程序化布置。四平路未覆盖铁岭路等外围宿舍，嘉定省略嘉实广场等校外街区。教学楼内部采用估算布局，未包含地下设施和地势高差。请勿用于测绘、施工或导航。
 
-参考照片和校园图仅提供原站链接。本页的四张图由仓库内的模型渲染。
+参考照片和校园图仅提供原站链接。本页图片均由模型渲染。
 
 [返回高校模型总仓](https://github.com/nilesthump/universities)

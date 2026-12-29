@@ -1,0 +1,77 @@
+import * as T from './three.module.js';
+import {World} from './motion.js';
+import {CampusScene} from './scene.js';
+import {createUI} from './ui.js';
+
+const campus=location.hash==='#jiading'?'jiading':'siping';
+let world,dirty=true,stopped=false;
+const ui=createUI({campus,
+  onJump:p=>{world?.jump(p);dirty=true},
+  onReset:()=>{world?.jump(0);dirty=true},
+  onSeat:()=>{world?.seat();dirty=true}
+});
+const {canvas}=ui;
+const fetchAsset=async(path,format)=>{
+  const response=await fetch(path);
+  if(!response.ok)throw Error(path+' HTTP '+response.status);
+  return response[format]();
+};
+
+async function start(){
+  ui.progress('正在读取校园模型和步行路线…');
+  const [data,glb]=await Promise.all([
+    fetchAsset('./walk/'+campus+'.json','json'),
+    fetchAsset('./models/'+campus+'.glb','arrayBuffer')
+  ]);
+  world=new World(data,campus);
+  const gl=canvas.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'});
+  let renderer;
+  if(gl){
+    renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true});
+    renderer.shadowMap.enabled=true;
+    renderer.shadowMap.type=T.PCFShadowMap;
+    renderer.shadowMap.autoUpdate=false;
+    canvas.addEventListener('webglcontextlost',e=>{
+      e.preventDefault();
+      stopped=true;
+      ui.fallback('图形设备已断开，刷新页面可重新进入。');
+    });
+  }else{
+    const {SoftwareRenderer}=await import('./software.js');
+    renderer=new SoftwareRenderer(canvas);
+  }
+  ui.progress('正在布置教学楼和教室…');
+  await new Promise(resolve=>requestAnimationFrame(resolve));
+  const view=new CampusScene(world,glb,!gl);
+  const resize=()=>{
+    const w=Math.max(1,canvas.clientWidth||innerWidth),h=Math.max(1,canvas.clientHeight||innerHeight);
+    if(gl)renderer.setPixelRatio(Math.min(devicePixelRatio,1.8,Math.sqrt(2450000/(w*h))));
+    renderer.setSize(w,h,false);view.size(w,h);dirty=true;
+  };
+  resize();
+  addEventListener('resize',resize);
+  document.addEventListener('visibilitychange',()=>{dirty=true});
+  let t0=performance.now();
+  function frame(t){
+    if(stopped)return;
+    try{
+      const dt=Math.max(0,t-t0)/1000;t0=t;
+      if(!document.hidden&&(world.tick(ui.read(),dt)||dirty)){
+        const state=world.state();
+        view.update(state,dirty);
+        if(gl&&view.relight)renderer.shadowMap.needsUpdate=true;
+        renderer.render(view.scene,view.camera);
+        view.relight=false;ui.update(state);dirty=false;
+      }
+      requestAnimationFrame(frame);
+    }catch(error){fail(error)}
+  }
+  ui.ready(data,world.places);
+  requestAnimationFrame(frame);
+}
+function fail(error){
+  console.error(error);
+  stopped=true;
+  ui.fallback('未能加载实时场景，请刷新重试。下方为同一模型的室内视图。');
+}
+start().catch(fail);
