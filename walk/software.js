@@ -52,8 +52,9 @@ export class SoftwareRenderer {
     this.codes=new Uint8Array(0);
     this.setSize(canvas.width||320,canvas.height||180);
   }
-  setSize(width,height) {
-    const scale=Math.min(1,Math.sqrt(320000/(width*height)),960/width,960/height);
+  setSize(width,height,still=false) {
+    const area=still?1800000:320000,limit=still?1920:960;
+    const scale=Math.min(1,Math.sqrt(area/(width*height)),limit/width,limit/height);
     const w=Math.max(1,Math.round(width*scale)),h=Math.max(1,Math.round(height*scale));
     if(w===this.w && h===this.h)return;
     this.w=this.domElement.width=w;

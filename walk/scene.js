@@ -3,7 +3,34 @@ import * as T from './three.module.js';
 import {Draw,toLocal,dispose} from './geo.js';
 import {BASE,shell,storey,contents,floorIndex} from './architecture.js';
 
-function outdoor(buffer){
+// Partition dense vegetation for frustum culling on the CPU fallback.
+// All tiles reference the same original triangles, each stored exactly once.
+function splitTrees(geom){
+  const {position,color,normal}=geom.attributes;
+  const {array:xyz}=position,idx=geom.index.array,tiles=new Map();
+  for(let i=0;i<idx.length;i+=3){
+    const key=1000*Math.floor(xyz[3*idx[i]]/76)+Math.floor(xyz[3*idx[i]+2]/76);
+    if(!tiles.has(key))tiles.set(key,[]);
+    tiles.get(key).push(idx[i],idx[i+1],idx[i+2]);
+  }
+  return Array.from(tiles.values(),list=>{
+    const tile=new T.BufferGeometry(),lookup=new Map();
+    for(let i=0;i<list.length;i++){
+      const j=list[i];
+      if(!lookup.has(j))lookup.set(j,lookup.size);
+      list[i]=lookup.get(j);
+    }
+    for(const [name,src] of Object.entries({position,color,normal})){
+      const n=src.itemSize,arr=new src.array.constructor(n*lookup.size);
+      for(const [j,i] of lookup)for(let k=0;k<n;k++)arr[i*n+k]=src.array[j*n+k];
+      tile.setAttribute(name,new T.BufferAttribute(arr,n,src.normalized));
+    }
+    tile.setIndex(list);
+    return tile;
+  });
+}
+
+function outdoor(buffer,software){
   const dv=new DataView(buffer);
   if(dv.getUint32(0,true)!==0x46546c67||dv.getUint32(4,true)!==2)throw Error('GLB 2 required');
   const size=dv.getUint32(12,true);
@@ -39,9 +66,11 @@ function outdoor(buffer){
       geom.setAttribute('normal',new T.BufferAttribute(get(a.NORMAL,Float32Array,3),3));
       geom.setAttribute('color',new T.BufferAttribute(get(a.COLOR_0,Uint8Array,4),4,true));
       geom.setIndex(new T.BufferAttribute(get(p.indices,Uint32Array,1),1));
-      const mesh=new T.Mesh(geom,mat);mesh.name=node.name;
-      mesh.castShadow=['buildings','trees'].includes(layer);
-      mesh.receiveShadow=true;item.add(mesh);
+      for(const part of software&&layer==='trees'?splitTrees(geom):[geom]){
+        const mesh=new T.Mesh(part,mat);mesh.name=node.name;
+        mesh.castShadow=['buildings','trees'].includes(layer);
+        mesh.receiveShadow=true;item.add(mesh);
+      }
     }
   }
   return {group,objects};
@@ -114,7 +143,7 @@ export class CampusScene {
     this.camera.rotation.order='YXZ';
     scene.background=new T.Color(0xc0dfef);
     scene.fog=new T.Fog(0xc0dfef,74,425);
-    this.campus=outdoor(glb);
+    this.campus=outdoor(glb,software);
     scene.add(this.campus.group,street(world));
     this.zone=new Map();
     const ambient=new T.HemisphereLight(0xf2f7ff,0xffeee0,2.04);

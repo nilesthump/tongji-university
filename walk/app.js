@@ -43,8 +43,9 @@ async function start(){
   ui.progress('正在布置教学楼和教室…');
   await new Promise(resolve=>requestAnimationFrame(resolve));
   const view=new CampusScene(world,glb,!gl);
+  let w,h,shown=false,sharpenAt=Infinity;
   const resize=()=>{
-    const w=Math.max(1,canvas.clientWidth||innerWidth),h=Math.max(1,canvas.clientHeight||innerHeight);
+    w=Math.max(1,canvas.clientWidth||innerWidth);h=Math.max(1,canvas.clientHeight||innerHeight);
     if(gl)renderer.setPixelRatio(Math.min(devicePixelRatio,1.8,Math.sqrt(2450000/(w*h))));
     renderer.setSize(w,h,false);view.size(w,h);dirty=true;
   };
@@ -59,14 +60,23 @@ async function start(){
       if(!document.hidden&&(world.tick(ui.read(),dt)||dirty)){
         const state=world.state();
         view.update(state,dirty);
+        if(!gl)renderer.setSize(w,h);
         if(gl&&view.relight)renderer.shadowMap.needsUpdate=true;
         renderer.render(view.scene,view.camera);
         view.relight=false;ui.update(state);dirty=false;
+        if(!shown){ui.ready(data,world.places);shown=true}
+        if(!gl)sharpenAt=performance.now()+320;
+      }else if(!document.hidden&&!gl&&t>=sharpenAt){
+        // A stationary observer gets a sharper frame without paying its
+        // rasterization cost on every step or camera movement.
+        sharpenAt=Infinity;
+        const ratio=Math.min(devicePixelRatio||1,2);
+        renderer.setSize(w*ratio,h*ratio,true);
+        renderer.render(view.scene,view.camera);
       }
       requestAnimationFrame(frame);
     }catch(error){fail(error)}
   }
-  ui.ready(data,world.places);
   requestAnimationFrame(frame);
 }
 function fail(error){
