@@ -6,7 +6,7 @@ const rad = Math.PI / 180;
 const coarse = () => matchMedia('(any-pointer:coarse),(max-width:680px)').matches;
 const codeFor = hash => hash==='#jiading'?'jiading':'siping';
 
-export function createUI({campus, onJump, onReset, onSeat}) {
+export function createUI({campus, onJump, onReset, onSeat, onZoom}) {
   const canvas=$('view'), pad=$('pad'), travel=$('travel'), help=$('help');
   const keys=new Set();
   const hud=$('hud'), loading=$('loading'), still=$('fallback');
@@ -99,13 +99,24 @@ export function createUI({campus, onJump, onReset, onSeat}) {
       if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();
     });
   }
+  let zoom=1;
+  function setZoom(value){
+    if(zoom===value)return;
+    zoom=value;
+    const button=$('zoom');
+    button.setAttribute('aria-pressed',String(zoom>1));
+    button.title=zoom>1?'恢复视角（F）':'放大细节（F）';
+    onZoom(zoom);
+  }
+  $('zoom').onclick=()=>setZoom(3-zoom);
   function jump(dest){
+    setZoom(1);
     if(travel.open)travel.close();
     clear();setRun(false);
     onJump(dest);
   }
   function reset() {
-    clear();setRun(false);onReset();
+    clear();setRun(false);setZoom(1);onReset();
     hint('已回到起点',1500);
   }
   function useSeat(){
@@ -135,6 +146,7 @@ export function createUI({campus, onJump, onReset, onSeat}) {
       if(key==='KeyE')useSeat();
       if(key==='KeyR')reset();
       if(key==='KeyL')toggleLock();
+      if(key==='KeyF')setZoom(3-zoom);
     }
   });
   document.addEventListener('keyup',e=>keys.delete(e.code));
@@ -188,6 +200,7 @@ export function createUI({campus, onJump, onReset, onSeat}) {
       run:run||keys.has('ShiftLeft')||keys.has('ShiftRight')
     };
     yaw=pitch=0;
+    snapshot.yaw/=zoom;snapshot.pitch/=zoom;
     return snapshot;
   }
   function ready(data,places){
@@ -231,7 +244,7 @@ export function createUI({campus, onJump, onReset, onSeat}) {
       $('still-title').textContent=names[id]+' · 室内示意';
       $('still-back').href='./#'+id;
       $('still').alt=names[id]+'教室尺度示意';
-      $('still').src='./walk/'+id+'-room.jpg';
+      $('still').src='./walk/'+id+'-room.jpg?v=hd1';
       for(const btn of $('still-tabs').querySelectorAll('button')){
         btn.setAttribute('aria-pressed',String(btn.dataset.choice===id));
         btn.onclick=()=>{

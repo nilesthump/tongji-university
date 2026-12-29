@@ -1,14 +1,22 @@
 # 同济大学 · 校园三维模型
 
-[步行漫游四平路](https://nilesthump.github.io/tongji-university/walk.html#siping)　·　[步行漫游嘉定](https://nilesthump.github.io/tongji-university/walk.html#jiading)　·　[切换鸟瞰](https://nilesthump.github.io/tongji-university/)　·　[高校目录](https://nilesthump.github.io/universities/)
+[步行漫游四平路](https://nilesthump.github.io/tongji-university/walk.html?v=hd1#siping)　·　[步行漫游嘉定](https://nilesthump.github.io/tongji-university/walk.html?v=hd1#jiading)　·　[切换鸟瞰](https://nilesthump.github.io/tongji-university/)　·　[高校目录](https://nilesthump.github.io/universities/)
 
 ## 第一人称漫游
+
+四平路从教学北楼的双屏白板教室开始，嘉定从安楼的投影绿板教室开始。点「去哪里」找到「观察细节」，可直接到黑板前，或站到讲台旁看桌椅。用放大镜或键盘 **F** 切换两倍视角。
+
+| 教学北楼 · Blender 渲染 | 安楼 · Blender 渲染 |
+| --- | --- |
+| [![四平路教室渲染图](previews/siping-interior.jpg)](previews/siping-interior.jpg) | [![嘉定教室渲染图](previews/jiading-interior.jpg)](previews/jiading-interior.jpg) |
+
+### 实时场景与操作
 
 从教室后排出发，沿中间过道走向讲台，或从后门进入楼道。沿楼道走到尽头可以上楼。要去室外，在一层门厅向两侧的外门走。也可以直接打开地图，选择楼外入口或校园地标。
 
 | 四平路 · 教学北楼 | 嘉定 · 安楼 |
 | --- | --- |
-| [![教学北楼教室](walk/siping-room.jpg)](https://nilesthump.github.io/tongji-university/walk.html#siping) | [![安楼教室](walk/jiading-room.jpg)](https://nilesthump.github.io/tongji-university/walk.html#jiading) |
+| [![教学北楼教室](walk/siping-room.jpg)](https://nilesthump.github.io/tongji-university/walk.html?v=hd1#siping) | [![安楼教室](walk/jiading-room.jpg)](https://nilesthump.github.io/tongji-university/walk.html?v=hd1#jiading) |
 | [下载教学北楼四层室内 GLB](models/siping-interior.glb) | [下载安楼四层室内 GLB](models/jiading-interior.glb) |
 
 - **手机**　拖动左下角摇杆走动，滑动画面转头。靠近座位时点「坐下」或「起立」。点小地图选地点或切换校区。
@@ -16,7 +24,20 @@
 - **可进楼范围**　四平路教学北楼和教学南楼。嘉定安、博、诚、复、华、德、迩、广楼及场景中的教学楼东翼。复楼有两个主翼。其余建筑和架空连廊目前只展示外观。
 - **比例与依据**　1 单位代表 1 米。站立视高 1.63 米，坐姿视高 1.17 米，桌高 0.75 米，座高 0.445 米。楼内用走廊、门厅、两跑楼梯、分列课桌和独立课桌等组合出不同布置。共有 616 间示意教室，M 开头的门牌是模型编号。数量、平面位置、配色和家具布置含估计值，不能当作实测记录。详见[室内照片、采购数据和尺寸说明](walk/sources.md)。
 
-教学北楼与安楼另有独立 GLB，包含外墙、四层、楼梯、教室、家具、标牌和两台相机。导入 Blender 后切到材质预览，从相机列表选择「教室 M113」「教室 M107」或「走廊」。使用各自的楼栋局部坐标，楼栋根节点的 extras 提供在校园模型中的位置与角度。网页按距离生成室内空间，浏览时只下载当前校区的室外 GLB 和步行数据。
+教学北楼与安楼另有独立 GLB，包含外墙、四层、楼梯、教室、家具、标牌和两台相机。导入 Blender 后切到材质预览，从相机列表选择「教室 M113」「教室 M107」或「走廊」。使用各自的楼栋局部坐标，楼栋根节点的 extras 提供在校园模型中的位置与角度。网页按距离生成室内空间，浏览时加载当前校区的室外 GLB、步行数据和共用材质，按需生成可进入的教室。发布的室内模型使用 Draco 压缩，需要支持此扩展的查看器。无 Draco 支持时可按下文解码。
+
+### 走近看
+
+| 四平路校区 | 嘉定校区 |
+| --- | --- |
+| ![双屏与白板](walk/siping-board.jpg) | ![绿板与卷幕](walk/jiading-board.jpg) |
+| ![分体桌椅与侧窗](walk/siping-seats.jpg) | ![钢架座椅与灯具](walk/jiading-seats.jpg) |
+| ![走廊](walk/siping-hall.jpg) | ![楼梯与扶手](walk/jiading-stairs.jpg) |
+| ![教学北楼花窗与门厅](walk/siping-entry.jpg) | ![安楼门厅](walk/jiading-entry.jpg) |
+| ![四平路图书馆外立面](walk/siping-library.jpg) | ![嘉定图书馆外立面](walk/jiading-library.jpg) |
+| ![四平路正门](walk/siping-gate.jpg) | ![嘉定校名石](walk/jiading-stone.jpg) |
+
+上述视角取自漫游软件渲染器。步行时近处的建筑、铺装和树木会替换鸟瞰中的简化模型。WebGL 支持法线、粗糙度和实时阴影，软件渲染器在静止时计算投影和接触阴影。[12 组表面材质及授权](walk/materials.md)按米铺贴，复用到木饰面、清水砖、石材、水磨石、树干和路面。
 
 ## 鸟瞰与室外模型
 
@@ -61,7 +82,7 @@
 
 ## 本地运行与验证
 
-在学校仓库根目录启动静态 HTTP 服务，打开 [第一人称漫游](http://127.0.0.1:8000/walk.html#siping)。请用 HTTP 打开 ES 模块。网页附带 Three.js 和 CPU 光栅渲染器，无需安装前端运行时或访问第三方 CDN。浏览器不支持 WebGL 2 时自动降低渲染分辨率并关闭实时阴影。单文件离线导出包含鸟瞰，步行模式由完整仓库或在线站点提供。
+在学校仓库根目录启动静态 HTTP 服务，打开 [第一人称漫游](http://127.0.0.1:8000/walk.html?v=hd1#siping)。请用 HTTP 打开 ES 模块。网页附带 Three.js 和 CPU 光栅渲染器，无需安装前端运行时或访问第三方 CDN。浏览器不支持 WebGL 2 时移动过程中会降低渲染分辨率，静止后自动细化。单文件离线导出包含鸟瞰，步行模式由完整仓库或在线站点提供。
 
 ```sh
 python -m http.server 8000 --bind 127.0.0.1
@@ -78,6 +99,21 @@ node walk/verify.mjs
 ```sh
 npm install --no-save --package-lock=false @napi-rs/canvas@1.2.1
 node walk/export-interiors.mjs
+```
+
+前一步得到不依赖压缩扩展的 GLB。以下可选命令把它压缩成发布版。已有发布版时可跳过压缩，直接运行解码命令，输出独立的 `models/*-decoded.glb`。
+
+```sh
+npm install --no-save --package-lock=false @napi-rs/canvas@1.2.1 @gltf-transform/core@4.5.1 @gltf-transform/extensions@4.5.1 @gltf-transform/functions@4.5.1 draco3dgltf@1.5.9
+node walk/compress-interiors.mjs
+node walk/compress-interiors.mjs --decode
+```
+
+用支持 OpenImageDenoise 的 Blender 4.3 渲染以上解码文件。渲染脚本另加窗外的校园建筑、树木和灯光，网页直接使用实时光照。
+
+```sh
+blender -b -P walk/render-interiors.py -- siping-decoded 1536 16
+blender -b -P walk/render-interiors.py -- jiading-decoded 1536 16
 ```
 
 如需重建浏览器端的 [Three.js 模块](walk/THREE-LICENSE.txt)，运行以下命令。

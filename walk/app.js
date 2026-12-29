@@ -1,11 +1,13 @@
 import * as T from './three.module.js';
+import {loadSurfaces} from './finishes.js';
 import {World} from './motion.js';
-import {CampusScene} from './scene.js?v=ff2190c6';
+import {CampusScene} from './scene.js';
 import {createUI} from './ui.js';
 
 const campus=location.hash==='#jiading'?'jiading':'siping';
-let world,dirty=true,stopped=false;
+let zoom=1,world,dirty=true,stopped=false;
 const ui=createUI({campus,
+  onZoom:value=>{zoom=value;dirty=true},
   onJump:p=>{world?.jump(p);dirty=true},
   onReset:()=>{world?.jump(0);dirty=true},
   onSeat:()=>{world?.seat();dirty=true}
@@ -19,12 +21,14 @@ const fetchAsset=async(path,format)=>{
 
 async function start(){
   ui.progress('正在读取校园模型和步行路线…');
+  const gl=canvas.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'});
   const [data,glb]=await Promise.all([
     fetchAsset('./walk/'+campus+'.json','json'),
-    fetchAsset('./models/'+campus+'.glb','arrayBuffer')
+    fetchAsset('./models/'+campus+'.glb','arrayBuffer'),
+    loadSurfaces(url=>fetchAsset(url,'arrayBuffer'),raw=>createImageBitmap(new Blob([raw],{type:'image/jpeg'}),
+      {colorSpaceConversion:'none'}),!!gl).catch(e=>console.warn('Using procedural finishes',e))
   ]);
   world=new World(data,campus);
-  const gl=canvas.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'});
   let renderer;
   if(gl){
     renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true});
@@ -37,7 +41,7 @@ async function start(){
       ui.fallback('图形设备已断开，刷新页面可重新进入。');
     });
   }else{
-    const {SoftwareRenderer}=await import('./software.js?v=8dfdd00f');
+    const {SoftwareRenderer}=await import('./software.js');
     renderer=new SoftwareRenderer(canvas);
   }
   ui.progress('正在布置教学楼和教室…');
@@ -59,6 +63,10 @@ async function start(){
       const dt=Math.max(0,t-t0)/1000;t0=t;
       if(!document.hidden&&(world.tick(ui.read(),dt)||dirty)){
         const state=world.state();
+        if(view.camera.zoom!==zoom){
+          view.camera.zoom=zoom;
+          view.camera.updateProjectionMatrix();
+        }
         view.update(state,dirty);
         if(!gl)renderer.setSize(w,h);
         if(gl&&view.relight)renderer.shadowMap.needsUpdate=true;

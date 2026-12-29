@@ -31,3 +31,14 @@
 - `buildings` 用地面障碍轮廓表示建筑、立柱和基座，略去高架连廊及校门横梁。`schools` 提供另行建立室内空间的教学楼主翼。复楼有两个主翼，“教学楼东翼”是场景中的描述性名称。
 - `trees` 的每项为横坐标、纵深坐标和树高。树木复用室外场景生成时的随机种子和位置，未做逐株现场测绘。`roads` 给出道路中心线、宽度和种类。`landmarks` 表示注记位置，可能位于屋顶或水面。
 - 平面多边形使用不重复首点的 `[x,z]` 坐标序列。教学楼中心和尺寸使用米，`angle` 从正 X 朝正 Z 顺时针计度。JSON 数值的保留位数服务于场景对齐，不表示原始地图精度。
+
+## 近景建模
+
+| 部位 | 参考与取舍 |
+| --- | --- |
+| 教学北楼、南楼 | 根据[校方建筑资料](https://photo.tongji.edu.cn/zt/jzkyd/nbl.htm)和[北楼门厅照片](https://english.shyp.gov.cn/ywb/university/20240313/450178.html)调整红砖壁柱、水泥花窗、格扇、檐口与女儿墙。内墙开口、五金和楼梯扶手按典型尺寸布置。 |
+| 教室 | 参照[双屏智慧教室](https://news.tongji.edu.cn/info/1002/71952.htm)、[课堂照片](https://news.tongji.edu.cn/info/1003/79135.htm)与[课堂活动](https://see.tongji.edu.cn/info/1143/2753.htm)制作两种教学设备和多种座位组合。黑板、白板、课件、书本和导视由程序绘制。课表与课程内容均为示例。 |
+| 四平路正门和图书馆 | 参照[同济校园介绍](https://study.tongji.edu.cn/info/1082/2882.htm)与[建筑影像](https://photo.tongji.edu.cn/zt/jzkyd.htm)，补充门柱分缝、门楣、双塔窗框与入口雨篷。 |
+| 嘉定图书馆和校名石 | 参照[嘉定图书馆建筑介绍](https://jjc.tongji.edu.cn/tsjz/jdxq/jdxqtsg.htm)、[同济新闻网](https://news.tongji.edu.cn/info/1003/77435.htm)及[达姆施塔特工业大学交流项目照片](https://www.maschinenbau.tu-darmstadt.de/studieren/international_1/outgoer/dd_tongji_shanghai.en.jsp)估计幕墙、石形和花坛。题字为近似排印。 |
+
+[表面材质及原作者](materials.md)列出 12 组通用扫描材质。窗外树木和低精度远景随视距切换，楼体近景共享既有通行范围。独立室内 GLB 内含建筑本体和家具，不含室外校园。预览图由 Blender 载入室内模型，另加同一校区的远景建筑、树木及日光渲染。实际浏览器画面取决于设备、光照与渲染方式。

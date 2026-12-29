@@ -2,6 +2,8 @@
 // All triangles share the same inverse-depth buffer, including textured labels.
 import * as T from './three.module.js';
 
+import {daylight} from './lighting.js';
+import {projection} from './finishes.js';
 const clamp = (x,b) => x < 0 ? 0 : x > b ? b : x;
 const srgb = Uint8Array.from({length:4097},(_,i)=>{
   const t=i/4096;
@@ -53,6 +55,7 @@ export class SoftwareRenderer {
     this.setSize(canvas.width||320,canvas.height||180);
   }
   setSize(width,height,still=false) {
+    this.still=still;
     const area=still?1800000:320000,limit=still?1920:960;
     const scale=Math.min(1,Math.sqrt(area/(width*height)),limit/width,limit/height);
     const w=Math.max(1,Math.round(width*scale)),h=Math.max(1,Math.round(height*scale));
@@ -63,11 +66,12 @@ export class SoftwareRenderer {
     this.pixels=new Uint32Array(this.image.data.buffer);
     this.depth=new Float32Array(w*h);
   }
-  render(scene,camera) {
+  render(scene,camera,pass=false) {
+    this.shadowPass=pass;
     scene.updateMatrixWorld();
     camera.updateMatrixWorld();
     const view=camera.matrixWorldInverse, proj=camera.projectionMatrix;
-    this.sun.set(.48,.81,.37).transformDirection(view);
+    this.sun.set(.39,.71,-.68).transformDirection(view);
     this.up.set(0,1,0).transformDirection(view);
     this.cx=this.w/2; this.cy=this.h/2;
     this.fx=this.cx*proj.elements[0]; this.fy=this.cy*proj.elements[5];
@@ -81,9 +85,14 @@ export class SoftwareRenderer {
     this.fogB=fog?channel(fog.color.b):b;
     this.fogStart=fog?.near ?? 45;
     this.fogScale=1/((fog?.far ?? this.far)-this.fogStart);
-    this.pixels.fill(color(r,g,b));
+    // Atmospheric horizon, with the elevation computed after pitching the camera.
+    for(let row=0;row<this.h;row++){
+      const elev=clamp((this.cy-row)/this.fy*camera.matrixWorld.elements[5]-camera.matrixWorld.elements[9],1);
+      this.pixels.fill(color(233-118*elev,242-60*elev,245-8*elev),row*this.w,(row+1)*this.w);
+    }
     this.depth.fill(1/this.far);
     scene.traverseVisible(obj=>{
+      if(pass&&!obj.castShadow)return;
       const m=obj.material;
       if(!obj.isMesh || !m?.visible || !m.color || m.opacity<.15 || !obj.layers.test(camera.layers))return;
       const geom=obj.geometry;
@@ -99,7 +108,9 @@ export class SoftwareRenderer {
           Math.abs(centre.y)>z*this.cy/this.fy+rad*this.slopeY)return;
       }
       this.mat=m;
-      this.texture=geom.attributes.uv?textureData(m.map):null;
+      this.texture=geom.attributes.uv&&(!pass||m.alphaTest>.1)?textureData(m.map):null;
+      this.repeat=!!m.userData.metres;
+      this.local=null;
       if(!obj.isInstancedMesh){
         this.geometry(geom,this.mv.elements,null,0);
         return;
@@ -116,15 +127,37 @@ export class SoftwareRenderer {
           Math.abs(e[12])>z*this.cx/this.fx+rad*this.slopeX ||
           Math.abs(e[13])>z*this.cy/this.fy+rad*this.slopeY ||
           (z>0 && rad*this.fy<.42*z))continue;
+        this.local=this.im.elements;
         this.geometry(geom,e,rgb,i*3);
       }
     });
+    if(pass)return;
+    if(this.still){
+      if(!this.shadow){
+        this.shadow=new SoftwareRenderer(document.createElement('canvas'));
+        this.shadow.setSize(1152,1152,true);
+      }
+      daylight(scene,camera,this,this.shadow);
+    }
     this.ctx.putImageData(this.image,0,0);
   }
 
   geometry(geo,e,rgb,start) {
     const mat=this.mat, attr=geo.attributes, pos=attr.position.array, n=attr.position.count;
-    const uv=this.texture && attr.uv.array, ids=geo.index?.array, nc=ids?ids.length:n;
+    let uv=this.texture && attr.uv.array;
+    const ids=geo.index?.array, nc=ids?ids.length:n;
+    if(uv&&this.local&&this.repeat){
+      if(!this.texcoord||this.texcoord.length<2*n)this.texcoord=new Float32Array(n*2);
+      const b=this.local,nor=attr.normal.array;
+      uv=this.texcoord;
+      for(let i=0;i<n;i++){
+        const j=i*3,x=pos[j],y=pos[j+1],z=pos[j+2],nx=nor[j],ny=nor[j+1],nz=nor[j+2];
+        const [u,v]=projection(b[0]*x+b[4]*y+b[8]*z+b[12],b[1]*x+b[5]*y+b[9]*z+b[13],
+          b[2]*x+b[6]*y+b[10]*z+b[14],b[0]*nx+b[4]*ny+b[8]*nz,b[1]*nx+b[5]*ny+b[9]*nz,
+          b[2]*nx+b[6]*ny+b[10]*nz,mat.userData.metres);
+        uv[2*i]=u;uv[2*i+1]=v;
+      }
+    }
     if(this.codes.length<n){
       this.codes=new Uint8Array(n);
       this.vertices=new Float64Array((n+2)*stride);
@@ -168,7 +201,7 @@ export class SoftwareRenderer {
         const q=(back?-1:1)/Math.sqrt(nx*nx+ny*ny+nz*nz || 1);
         const l=q*(nx*sun.x+ny*sun.y+nz*sun.z);
         const u=q*(nx*up.x+ny*up.y+nz*up.z);
-        light=.82+.10*u+.17*Math.max(l,0);
+        light=.865+.113*u+.196*Math.max(l,0);
       }
       this.light=light;
       if(!this.texture){
@@ -223,7 +256,13 @@ export class SoftwareRenderer {
     const dx=(dzb*cy-dzc*by)*d,dy=(dzc*bx-dzb*cx)*d;
     let texture=this.texture;
     if(texture) {
-      const footprint=Math.abs(area)*4.5;
+      let footprint=Math.abs(area)*4.5;
+      if(this.repeat){
+        const u=p[a+3]/p[a+2],v=p[a+4]/p[a+2];
+        const du=p[b+3]/p[b+2]-u,dv=p[b+4]/p[b+2]-v;
+        const coverage=Math.abs(du*(p[c+4]/p[c+2]-v)-dv*(p[c+3]/p[c+2]-u));
+        footprint*= (this.mat.map?.name==='terrazzo'?.115:.45)/Math.max(.00001,coverage);
+      }
       while(texture.next && texture.w*texture.h>footprint)texture=texture.next;
     }
     let ux=0,uy=0,vx=0,vy=0;
@@ -251,7 +290,8 @@ export class SoftwareRenderer {
         const {w,h,pixels}=texture;
         for(;i<end;i++,k+=dx,u+=ux,v+=vx) {
           if(k<=depth[i])continue;
-          const q=pixels[(clamp(v*h/k,h-1)|0)*w+(clamp(u*w/k,w-1)|0)];
+          const q=this.repeat?pixels[((v*h/k|0)&(h-1))*w+((u*w/k|0)&(w-1))]:
+            pixels[(clamp(v*h/k,h-1)|0)*w+(clamp(u*w/k,w-1)|0)];
           if((q>>>24)<88)continue;
           depth[i]=k;
           screen[i]=light===1?q:color(Math.min(255,(q&255)*light)|0,

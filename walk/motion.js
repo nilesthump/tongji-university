@@ -146,7 +146,7 @@ export class World {
     // Walk outward from each landmark until the camera has enough room
     // to see the facade. Give the libraries and entrance signs a front view.
     const [angle,gap]=({
-      '图书馆':[90,48],'嘉定校区图书馆':[56,42],
+      '图书馆':[90,48],'嘉定校区图书馆':[56,52],
       '四平路正门':[90,24],'曹安公路校门':[-38,21],
       '教学北楼':[0,25],'教学南楼':[180,25],'安楼':[-33.5,22]
     })[m.name]??[0,Math.min(26,Math.max(12,.65*m.y))];
@@ -164,7 +164,7 @@ export class World {
         if(run<6||run-.08*r-k*.25<=score)continue;
         if(this.height(xx,zz)===null)continue;
         score=run-.08*r-k*.25;
-        best={x:xx,z:zz,y:.09,yaw:-a,pitch:clamp((m.y*.39-1.65)/r,.012,.44)};
+        best={x:xx,z:zz,y:.09,yaw:-a,pitch:m.name==='嘉定校区图书馆'?.39:clamp((m.y*.39-1.65)/r,.012,.44)};
         if(run>=gap)return best;
       }
     }
@@ -188,6 +188,9 @@ export class World {
       const p=this.safe(x,z);
       if(p)this.places.push({...p,group:'楼外入口',name:s.name+(s.name==='复楼'?(s.index===3?'南翼':'北翼'):'')+'门前',yaw:s.a,pitch:.14});
     }
+    const room=ref.demo,front=room.x-room.w/2;
+    add('观察细节',ref.name+' · 板书与屏幕',ref,front+2.48,room.z-.85,-PI/2-.18,0,.056);
+    add('观察细节',ref.name+' · 从讲台看座位',ref,front+1.16,room.z-1.72,PI/2+.17,0,-.135);
     for(const m of this.data.landmarks){
       const p=this.viewpoint(m);
       if(p)this.places.push({...p,group:'校园地标',name:m.name});

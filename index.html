@@ -144,7 +144,7 @@ body.still main > :not(#still){display:none!important}
 <main>
 <div id="still" hidden>
   <img id="poster" alt="">
-  <div id="stillBar"><span id="reason"></span><a class="walk" href="./walk.html#siping"><svg><use href="#i-walk"/></svg>第一人称漫游</a><button id="swap">查看近景</button><button id="openModel">打开本地 GLB</button></div>
+  <div id="stillBar"><span id="reason"></span><a class="walk" href="./walk.html?v=hd1#siping"><svg><use href="#i-walk"/></svg>第一人称漫游</a><button id="swap">查看近景</button><button id="openModel">打开本地 GLB</button></div>
   <input id="localGLB" type="file" accept=".glb" hidden>
 </div>
 <canvas id="view" tabindex="0" aria-label="校园三维模型。拖动旋转，右键拖动平移，滚轮缩放。方向键旋转，加减键缩放，Home 键复位。"></canvas>
@@ -153,7 +153,7 @@ body.still main > :not(#still){display:none!important}
 <div class="kicker"><span id="no">01</span><span id="en">SIPING ROAD CAMPUS</span></div>
 <h1>四平路校区</h1>
 <div class="explore">
-<a class="walk" href="./walk.html#siping"><svg><use href="#i-walk"/></svg>第一人称漫游</a>
+<a class="walk" href="./walk.html?v=hd1#siping"><svg><use href="#i-walk"/></svg>第一人称漫游</a>
 <button id="fly" aria-controls="places" aria-expanded="false" disabled><svg><use href="#i-pin"/></svg>定位地标<svg><use href="#i-down"/></svg></button>
 </div>
 <div id="places" class="panel" hidden></div>
@@ -646,7 +646,7 @@ async function loadCampus(id,file=null){
   for(const b of document.querySelectorAll('[data-campus]'))b.setAttribute('aria-pressed',String(b.dataset.campus===id));
   const [name,en,no]=campuses[id];
   const walkURL=location.protocol==='file:'?'https://nilesthump.github.io/tongji-university/walk.html':'./walk.html';
-  for(const a of document.querySelectorAll('a.walk'))a.href=walkURL+'#'+id;
+  for(const a of document.querySelectorAll('a.walk'))a.href=walkURL+'?v=hd1#'+id;
   $('en').textContent=en;$('no').textContent=no;document.querySelector('h1').textContent=name;
   document.title=name+' · 同济大学校园三维图集';
   $('notice').classList.remove('error');$('notice').textContent='正在载入校园模型';$('notice').hidden=false;

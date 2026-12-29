@@ -117,7 +117,7 @@ kbd{font:500 12px/1.4 ui-monospace,monospace;padding:2px 6px;border-radius:5px;b
   #pad{display:flex}#sprint{display:flex}.touch-note{display:block}
   #footer,.desktop-note,#lock{display:none}
   .actions,.loc{gap:0;padding:3px}
-  .loc{max-width:calc(100% - var(--left) - var(--right) - 190px);padding-right:10px;gap:8px}
+  .loc{max-width:calc(100% - var(--left) - var(--right) - 228px);padding-right:10px;gap:8px}
   #name{font-size:14px}
   #scope{font-size:10px}
   #use{bottom:calc(var(--bottom) + 149px)}
@@ -140,7 +140,7 @@ kbd{font:500 12px/1.4 ui-monospace,monospace;padding:2px 6px;border-radius:5px;b
 }
 @media(max-width:410px){
   #where span{display:none}#where{padding:0;width:40px}
-  .loc{max-width:calc(100% - var(--left) - var(--right) - 133px)}
+  .loc{max-width:calc(100% - var(--left) - var(--right) - 171px)}
   #scope{letter-spacing:0}#campuses a{padding-inline:6px}
   #help dl{margin-inline:17px}
 }
@@ -163,6 +163,8 @@ kbd{font:500 12px/1.4 ui-monospace,monospace;padding:2px 6px;border-radius:5px;b
 #map{cursor:crosshair}
 #scope{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 #lock[aria-pressed=true]{background:#ffffff29}
+#zoom[aria-pressed=true]{background:#d7f8e6;color:#12524b}
+#zoom[aria-pressed=true] .vertical{display:none}
 @media(max-width:680px),(max-height:540px){#radar{top:calc(var(--top) + 57px);width:83px}}
 @media(max-height:375px){#radar{width:68px}}
 @media(max-width:530px){#hint{top:auto;bottom:calc(var(--bottom) + 212px)}}
@@ -190,6 +192,7 @@ kbd{font:500 12px/1.4 ui-monospace,monospace;padding:2px 6px;border-radius:5px;b
   <div class="glass" id="heading"><svg id="needle" viewBox="0 0 24 24"><path d="M12 1 21 22 12 17 3 22Z"/></svg><span id="bearing">北</span></div>
   <nav class="actions glass" aria-label="漫游工具">
     <button id="where" title="选择目的地（M）" aria-label="选择目的地"><svg><use href="#atlas"/></svg><span>去哪里</span></button>
+    <button id="zoom" class="icon" title="放大细节（F）" aria-label="放大细节" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15.2 15.2 5.7 5.7M7 10h6"/><path class="vertical" d="M10 7v6"/></svg></button>
     <button id="reset" class="icon" title="回到起点（R）" aria-label="回到起点"><svg><use href="#reset-icon"/></svg></button>
     <button id="lock" class="icon" title="锁定鼠标视角（L）" aria-label="锁定鼠标视角" aria-pressed="false"><svg><use href="#cursor"/></svg></button>
     <button id="instructions" class="icon" title="操作帮助（H）" aria-label="操作帮助"><svg><use href="#info"/></svg></button>
@@ -225,6 +228,7 @@ kbd{font:500 12px/1.4 ui-monospace,monospace;padding:2px 6px;border-radius:5px;b
     <div><dt>转动视角</dt><dd>拖动鼠标或按方向键</dd></div>
     <div id="lock-tip"><dt>锁定 ／ 释放鼠标</dt><dd><kbd>L</kbd> ／ <kbd>Esc</kbd></dd></div>
     <div><dt>坐下或起立</dt><dd>靠近座位后按 <kbd>E</kbd></dd></div>
+    <div><dt>放大两倍或恢复视角</dt><dd><kbd>F</kbd></dd></div>
     <div><dt>地图与目的地</dt><dd><kbd>M</kbd></dd></div>
     <div><dt>回到起点</dt><dd><kbd>R</kbd></dd></div>
   </dl>
@@ -233,6 +237,7 @@ kbd{font:500 12px/1.4 ui-monospace,monospace;padding:2px 6px;border-radius:5px;b
     <div><dt>转动视角</dt><dd>在画面上滑动</dd></div>
     <div><dt>疾走</dt><dd>点按右下角切换</dd></div>
     <div><dt>坐下或起立</dt><dd>靠近座位时点按提示</dd></div>
+    <div><dt>放大两倍或恢复视角</dt><dd>点按右上角放大镜</dd></div>
     <div><dt>选择目的地</dt><dd>点按左上角小地图</dd></div>
     <div><dt>回到起点</dt><dd>点按右上角复位箭头</dd></div>
   </dl>
@@ -250,6 +255,23 @@ kbd{font:500 12px/1.4 ui-monospace,monospace;padding:2px 6px;border-radius:5px;b
     <nav aria-label="切换校区" id="still-tabs"><button data-choice="siping">四平路校区</button><button data-choice="jiading">嘉定校区</button></nav>
   </footer>
 </section>
-<script type="module" src="./walk/app.js?v=e24fc4bb"></script>
+<script type="importmap">{
+  "imports": {
+    "./walk/architecture.js": "./walk/architecture.js?v=f9f2e32b",
+    "./walk/finishes.js": "./walk/finishes.js?v=7938fb03",
+    "./walk/furniture.js": "./walk/furniture.js?v=6430661d",
+    "./walk/geo.js": "./walk/geo.js?v=e06aef8f",
+    "./walk/landmark-skins.js": "./walk/landmark-skins.js?v=7d572fd3",
+    "./walk/landmarks.js": "./walk/landmarks.js?v=ba4973ef",
+    "./walk/landscape.js": "./walk/landscape.js?v=f3e9f657",
+    "./walk/lighting.js": "./walk/lighting.js?v=cf789f5e",
+    "./walk/motion.js": "./walk/motion.js?v=ac85880e",
+    "./walk/scene.js": "./walk/scene.js?v=ada60f28",
+    "./walk/software.js": "./walk/software.js?v=300925e9",
+    "./walk/teaching.js": "./walk/teaching.js?v=9a2edc8c",
+    "./walk/ui.js": "./walk/ui.js?v=1779c83d"
+  }
+}</script>
+<script type="module" src="./walk/app.js?v=d797ba25"></script>
 </body>
 </html>

@@ -7,10 +7,11 @@
 import {createRequire} from 'node:module';
 import {createHash} from 'node:crypto';
 import {mkdirSync, readFileSync, writeFileSync} from 'node:fs';
+import {loadSurfaces,projection} from './finishes.js';
 import * as T from './three.module.js';
 import {layout, shell, storey, contents, roomCode, BASE} from './architecture.js';
 
-const {createCanvas,GlobalFonts}=createRequire(import.meta.url)('@napi-rs/canvas');
+const {createCanvas,GlobalFonts,loadImage}=createRequire(import.meta.url)('@napi-rs/canvas');
 if(process.env.TONGJI_FONT&&!GlobalFonts.registerFromPath(process.env.TONGJI_FONT,'Noto Sans CJK SC'))
   throw Error('Cannot load TONGJI_FONT');
 globalThis.document={createElement(type){
@@ -26,6 +27,7 @@ function glyph(char){
 }
 if(glyph('同').equals(glyph('济')))throw Error('Install Noto Sans CJK or set TONGJI_FONT');
 
+await loadSurfaces(readFileSync,bytes=>loadImage(Buffer.from(bytes)),true,'indoor');
 const vec=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const root=new URL('../models/',import.meta.url);
 const pad4=n=>(4-n%4)%4;
@@ -54,6 +56,15 @@ class GLB {
     const componentType=data instanceof Float32Array?5126:data instanceof Uint16Array?5123:5125;
     const bufferView=this.view(data,type==='SCALAR'?34963:34962);
     return add(this.doc.accessors,{bufferView,componentType,count:data.length/size,type,...props});
+  }
+  texIndex=new Map();
+  photo(map){
+    if(this.texIndex.has(map.name))return this.texIndex.get(map.name);
+    const bufferView=this.view(map.userData.jpeg);
+    const source=add(this.doc.images,{name:map.name,bufferView,mimeType:'image/jpeg'});
+    const value={index:add(this.doc.textures,{source})};
+    this.texIndex.set(map.name,value);
+    return value;
   }
   texture(canvas,name){
     const bufferView=this.view(canvas.toBuffer('image/png'));
@@ -118,10 +129,14 @@ class Primitive {
     for(let i=0;i<position.count;i++){
       p.fromBufferAttribute(position,i).applyMatrix4(matrix);
       this.pos.push(p.x,p.y,p.z);
+      const px=p.x,py=p.y,pz=p.z;
       p.fromBufferAttribute(normal,i).transformDirection(normalMatrix);
       this.norm.push(p.x,p.y,p.z);
       if(tint)this.color.push(...tint);
-      if(tile){
+      if(tile?.size){
+        const [u,v]=projection(px,py,pz,p.x,p.y,p.z,tile.size);
+        this.uv.push(u,1-v);
+      }else if(tile){
         // Three uses flipY for canvas textures, glTF puts (0,0) at top left.
         this.uv.push(tile.u+uv.getX(i)*tile.w,tile.v+(1-uv.getY(i))*tile.h);
       }
@@ -140,7 +155,28 @@ class Primitive {
     if(this.uv.length)attributes.TEXCOORD_0=glb.accessor(new Float32Array(this.uv),'VEC2');
     if(this.color.length)attributes.COLOR_0=glb.accessor(new Uint16Array(this.color),'VEC4',{normalized:true});
     const Index=p.length/3<65536?Uint16Array:Uint32Array;
-    const indices=glb.accessor(new Index(this.indices),'SCALAR');
+    const idx=new Index(this.indices);
+    if(glb.doc.materials[this.material].normalTexture){
+      const geom=new T.BufferGeometry();
+      geom.setAttribute('position',new T.BufferAttribute(p,3));
+      geom.setAttribute('normal',new T.BufferAttribute(new Float32Array(this.norm),3));
+      geom.setAttribute('uv',new T.BufferAttribute(new Float32Array(this.uv),2));
+      geom.setIndex(new T.BufferAttribute(idx,1));
+      geom.computeTangents();
+      const tangent=geom.attributes.tangent;
+      // At the caps of cylinders a collapsed UV face can yield no tangent.
+      const n=new T.Vector3(),u=new T.Vector3();
+      for(let i=0;i<tangent.count;i++){
+        u.fromBufferAttribute(tangent,i);
+        if(u.lengthSq()>.99)continue;
+        n.fromBufferAttribute(geom.attributes.normal,i);
+        if(Math.abs(n.y)>.85)u.set(1,0,0);else u.set(0,1,0);
+        u.cross(n).normalize();
+        tangent.setXYZW(i,u.x,u.y,u.z,1);
+      }
+      attributes.TANGENT=glb.accessor(tangent.array,'VEC4');
+    }
+    const indices=glb.accessor(idx,'SCALAR');
     return {attributes,indices,material:this.material};
   }
 }
@@ -152,7 +188,10 @@ function compile(groups,glb,atlas){
     const name=m.name||'构件原色';
     const pbr={baseColorFactor:[m.color.r,m.color.g,m.color.b,m.opacity]};
     const props={};
-    if(m.map)pbr.baseColorTexture=glb.texture(m.map.image,name);
+    if(m.map)pbr.baseColorTexture=m.map.userData.jpeg?glb.photo(m.map):glb.texture(m.map.image,name);
+    if(m.isMeshStandardMaterial){pbr.roughnessFactor=m.roughness;pbr.metallicFactor=m.metalness}
+    if(m.normalMap)props.normalTexture={...glb.photo(m.normalMap),scale:m.normalScale.x};
+    if(m.roughnessMap)pbr.metallicRoughnessTexture=glb.photo(m.roughnessMap);
     if(m.transparent){props.alphaMode='BLEND';props.doubleSided=true;pbr.roughnessFactor=.18}
     if(name==='light')props.emissiveFactor=[1,.97,.81];
     const id=glb.material(name,pbr,props);
@@ -180,7 +219,7 @@ function compile(groups,glb,atlas){
           obj.getColorAt(i,c);
           tint=[c.r,c.g,c.b,1].map(f=>Math.round(f*65535));
         }
-        batch.append(obj.geometry,m,tint,obj.material.map?unit:null);
+        batch.append(obj.geometry,m,tint,obj.material.userData.metres?{size:obj.material.userData.metres}:obj.material.map?unit:null);
       }
     }
     const primitives=[...parts.values()].map(p=>p.encode(glb));
@@ -247,8 +286,8 @@ function interior(campus){
     }
   }
   extras.seats=seats;
-  camera('教室 '+roomCode(b.demo,0),[b.demo.x+b.demo.w/2-1,1.6,b.demo.z],Math.PI/2,-.075);
-  camera('走廊',[b.lobby,1.6,0],-Math.PI/2,0);
+  camera('教室 '+roomCode(b.demo,0),[b.demo.x+b.demo.w/2-1,1.63,b.demo.z],Math.PI/2,-.075);
+  camera('走廊',[b.lobby,1.63,0],-Math.PI/2,0);
   const atlas=packSigns(glb,images);
   compile(groups,glb,atlas);
   const file=campus+'-interior.glb';

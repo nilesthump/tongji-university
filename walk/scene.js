@@ -1,34 +1,9 @@
 // The outdoor GLBs use the flat, indexed format verified by verify.py.
 import * as T from './three.module.js';
+import {landscape,plant} from './landscape.js';
+import {installLandmarks} from './landmarks.js';
 import {Draw,toLocal,dispose} from './geo.js';
 import {BASE,shell,storey,contents,floorIndex} from './architecture.js';
-
-// Partition dense vegetation for frustum culling on the CPU fallback.
-// All tiles reference the same original triangles, each stored exactly once.
-function splitTrees(geom){
-  const {position,color,normal}=geom.attributes;
-  const {array:xyz}=position,idx=geom.index.array,tiles=new Map();
-  for(let i=0;i<idx.length;i+=3){
-    const key=1000*Math.floor(xyz[3*idx[i]]/76)+Math.floor(xyz[3*idx[i]+2]/76);
-    if(!tiles.has(key))tiles.set(key,[]);
-    tiles.get(key).push(idx[i],idx[i+1],idx[i+2]);
-  }
-  return Array.from(tiles.values(),list=>{
-    const tile=new T.BufferGeometry(),lookup=new Map();
-    for(let i=0;i<list.length;i++){
-      const j=list[i];
-      if(!lookup.has(j))lookup.set(j,lookup.size);
-      list[i]=lookup.get(j);
-    }
-    for(const [name,src] of Object.entries({position,color,normal})){
-      const n=src.itemSize,arr=new src.array.constructor(n*lookup.size);
-      for(const [j,i] of lookup)for(let k=0;k<n;k++)arr[i*n+k]=src.array[j*n+k];
-      tile.setAttribute(name,new T.BufferAttribute(arr,n,src.normalized));
-    }
-    tile.setIndex(list);
-    return tile;
-  });
-}
 
 function outdoor(buffer,software){
   const dv=new DataView(buffer);
@@ -42,7 +17,7 @@ function outdoor(buffer,software){
   const group=new T.Group(),objects=new Map();
   const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
   for(const node of doc.nodes){
-    if(node.name==='教学楼连廊')continue; // Rebuilt below, flush with classroom facades.
+    if(node.name==='教学楼连廊'||node.extras.layer==='trees')continue; // Rebuilt below, flush with classroom facades.
     const item=new T.Group(),layer=node.extras.layer;
     item.name=node.name;group.add(item);objects.set(item.name,item);
     for(const p of doc.meshes[node.mesh].primitives){
@@ -66,11 +41,10 @@ function outdoor(buffer,software){
       geom.setAttribute('normal',new T.BufferAttribute(get(a.NORMAL,Float32Array,3),3));
       geom.setAttribute('color',new T.BufferAttribute(get(a.COLOR_0,Uint8Array,4),4,true));
       geom.setIndex(new T.BufferAttribute(get(p.indices,Uint32Array,1),1));
-      for(const part of software&&layer==='trees'?splitTrees(geom):[geom]){
-        const mesh=new T.Mesh(part,mat);mesh.name=node.name;
-        mesh.castShadow=['buildings','trees'].includes(layer);
-        mesh.receiveShadow=true;item.add(mesh);
-      }
+      if(landscape(item,geom,layer))continue;
+      const mesh=new T.Mesh(geom,mat);mesh.name=node.name;
+      mesh.castShadow=layer==='buildings';
+      mesh.receiveShadow=true;item.add(mesh);
     }
   }
   return {group,objects};
@@ -78,17 +52,7 @@ function outdoor(buffer,software){
 
 function street({props,campus}){
   const g=new Draw(),metal=0x344c4d;
-  if(campus==='siping'){
-    for(const side of [-1,1]){
-      g.sign(342.51+side*5.56,8.52,-240.49,10.9,1.66,side*Math.PI/2,'同 济 大 学','transparent','#902f29');
-    }
-    g.sign(124.1,6.36,-239.61,11.7,1.31,Math.PI/2,'同济大学图书馆','#486063','#fff5dc');
-  }else{
-    const a=38*Math.PI/180;
-    for(const sign of [-1,1]){
-      g.sign(-115.2-sign*1.68*Math.sin(a),3.44,240.3+sign*1.68*Math.cos(a),5.66,1.38,
-        -a+(sign<0?Math.PI:0),'同 济 大 学','transparent','#8c2625');
-    }
+  if(campus==='jiading'){
     // Upper-level links are separate from the accessible classroom wings.
     const b=33.5*Math.PI/180;
     for(const [u,v,d] of [[-61,1.75,26.5],[-41,-30.75,15.5],[87,1.75,26.5],[75,-31.25,15.5],[114,-31.25,15.5]]){
@@ -132,6 +96,25 @@ function street({props,campus}){
   return g.build('校园路灯与长椅');
 }
 
+// A low-resolution equirectangular sky also supplies reflections on metal,
+// glazing and varnish. The horizon matches the fog, with a warm ground bounce.
+function daylightSky(scene){
+  const c=document.createElement('canvas');c.width=512;c.height=256;
+  const ctx=c.getContext('2d');
+  const gradient=ctx.createLinearGradient(0,0,0,256);
+  for(const [v,col] of [[0,'#438ac0'],[.27,'#88beeb'],[.44,'#c1def3'],[.51,'#e2ebeb'],
+    [.54,'#99a18a'],[.65,'#aba794'],[1,'#826f56']])gradient.addColorStop(v,col);
+  ctx.fillStyle=gradient;ctx.fillRect(0,0,512,256);
+  const haze=ctx.createRadialGradient(342,71,1,342,71,71);
+  haze.addColorStop(0,'#fffbe8');haze.addColorStop(.11,'#fffae6b0');haze.addColorStop(1,'#fff8db00');
+  ctx.fillStyle=haze;ctx.fillRect(0,0,512,256);
+  const env=new T.CanvasTexture(c);
+  env.mapping=303; // EquirectangularReflectionMapping
+  env.colorSpace=T.SRGBColorSpace;
+  scene.environment=scene.background=env;
+  scene.environmentIntensity=.34;
+}
+
 // Assemble detailed wings near the observer, replacing the low-detail shell.
 // A separate radius for furniture avoids generating hundreds of hidden rooms.
 export class CampusScene {
@@ -143,8 +126,11 @@ export class CampusScene {
     this.camera.rotation.order='YXZ';
     scene.background=new T.Color(0xc0dfef);
     scene.fog=new T.Fog(0xc0dfef,74,425);
+    if(!software)daylightSky(scene);
     this.campus=outdoor(glb,software);
     scene.add(this.campus.group,street(world));
+    this.grove=plant(scene,world.data.trees,software);
+    this.landmarks=installLandmarks(scene,world,this.campus.objects,software);
     this.zone=new Map();
     const ambient=new T.HemisphereLight(0xf2f7ff,0xffeee0,2.04);
     const sun=this.sun=new T.DirectionalLight(0xffefd5,1.87);
@@ -167,7 +153,9 @@ export class CampusScene {
     camera.rotation.set(p.pitch,-p.yaw,0,'YXZ');
     if(!force&&this.previous&&camera.position.distanceToSquared(this.previous)<.7)return;
     this.previous=camera.position.clone();
-    const interior=p.floor>0;
+    this.grove(p);
+    this.landmarks(p);
+    const interior=scene.userData.interior=p.floor>0;
     if(this.software){
       camera.far=interior?155:360;
       scene.fog.near=interior?46:72;scene.fog.far=camera.far-4;
@@ -176,7 +164,7 @@ export class CampusScene {
     this.relight=force||camera.position.distanceToSquared(sun.target.position)>38;
     if(this.relight){
       sun.target.position.copy(camera.position);
-      sun.position.set(p.x+27,p.y+67,p.z-42);
+      sun.position.set(p.x+26,p.y+48,p.z-46);
     }
     const active=new Set();
     for(const s of this.world.schools){
