@@ -1,6 +1,9 @@
 // The outdoor GLBs use the flat, indexed format verified by verify.py.
 import * as T from './three.module.js';
 import {landscape,plant} from './landscape.js';
+import {sports} from './sports.js';
+import {avenue} from './avenue.js';
+import {installFacades} from './facades.js';
 import {installLandmarks} from './landmarks.js';
 import {Draw,toLocal,dispose} from './geo.js';
 import {BASE,shell,storey,contents,floorIndex} from './architecture.js';
@@ -17,7 +20,7 @@ function outdoor(buffer,software){
   const group=new T.Group(),objects=new Map();
   const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
   for(const node of doc.nodes){
-    if(node.name==='教学楼连廊'||node.extras.layer==='trees')continue; // Rebuilt below, flush with classroom facades.
+    if(['篮球架','球网','教学楼连廊'].includes(node.name)||node.extras.layer==='trees')continue; // Rebuilt below, flush with classroom facades.
     const item=new T.Group(),layer=node.extras.layer;
     item.name=node.name;group.add(item);objects.set(item.name,item);
     for(const p of doc.meshes[node.mesh].primitives){
@@ -128,8 +131,10 @@ export class CampusScene {
     scene.fog=new T.Fog(0xc0dfef,74,425);
     if(!software)daylightSky(scene);
     this.campus=outdoor(glb,software);
-    scene.add(this.campus.group,street(world));
-    this.grove=plant(scene,world.data.trees,software);
+    scene.add(this.campus.group,street(world),sports(world.data));
+    if(world.campus==='siping')scene.add(avenue());
+    this.grove=plant(scene,world.data.trees,software,world.data.shrubs);
+    this.facades=installFacades(scene,world,software);
     this.landmarks=installLandmarks(scene,world,this.campus.objects,software);
     this.zone=new Map();
     const ambient=new T.HemisphereLight(0xf2f7ff,0xffeee0,2.04);
@@ -155,13 +160,14 @@ export class CampusScene {
     this.previous=camera.position.clone();
     this.grove(p);
     this.landmarks(p);
+    const facadesChanged=this.facades(p);
     const interior=scene.userData.interior=p.floor>0;
     if(this.software){
       camera.far=interior?155:360;
       scene.fog.near=interior?46:72;scene.fog.far=camera.far-4;
       camera.updateProjectionMatrix();
     }
-    this.relight=force||camera.position.distanceToSquared(sun.target.position)>38;
+    this.relight=facadesChanged||force||camera.position.distanceToSquared(sun.target.position)>38;
     if(this.relight){
       sun.target.position.copy(camera.position);
       sun.position.set(p.x+26,p.y+48,p.z-46);

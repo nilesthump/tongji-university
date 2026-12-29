@@ -46,7 +46,9 @@ def pieces(polygon):
     island = max((Polygon(r) for r in polygon.interiors), key=lambda g: g.area)
     x, z = island.representative_point().coords[0]
     a, b, c, d = polygon.bounds
-    cutter = LineString([(x, b - 1), (x, d + 1)] if c - a >= d - b else [(a - 1, z), (c + 1, z)])
+    cutter = LineString(
+        [(x, b - 1), (x, d + 1)] if c - a >= d - b else [(a - 1, z), (c + 1, z)]
+    )
     for part in polygons(split(polygon, cutter)):
         assert len(part.interiors) < len(polygon.interiors)
         yield from pieces(part)
@@ -69,10 +71,37 @@ class Walk(Campus):
         self.details = []
         self.plants = []
         self.halls = []
+        self.facades = []
+        self.courts = []
+
+    def court(self, x, y, w, d, angle=0, kind="basketball"):
+        super().court(x, y, w, d, angle, kind)
+        if d > w:
+            w, d, angle = d, w, angle + 90
+        xx, zz = self._xz(x, y)
+        self.courts.append(
+            dict(x=xx, z=zz, w=w * self.s, d=d * self.s, angle=angle, kind=kind)
+        )
+
+    def poly(self, name, points, h, style="academic", roof="flat", base=0):
+        super().poly(name, points, h, style, roof, base)
+        for p in polygons(self.blocks[-1][1]):
+            self.facades.append(
+                dict(
+                    name=name,
+                    style=style,
+                    roof=roof,
+                    base=base,
+                    h=h,
+                    poly=coordinates(p.exterior.coords[:-1]),
+                )
+            )
 
     def b(self, name, x, y, w, d, h, angle=0, style="academic", roof="flat", base=0):
         super().b(name, x, y, w, d, h, angle, style, roof, base)
-        if name in HALLS and base == 0 and w > d:  # Omit stair cores and overhead links.
+        if (
+            name in HALLS and base == 0 and w > d
+        ):  # Omit stair cores and overhead links.
             cx, cz = self._xz(x, y)
             self.halls.append(
                 {
@@ -109,7 +138,7 @@ class Walk(Campus):
         super()._vegetation(cover, rows)
 
     def _tree(self, m, x, z, h):
-        self.plants.append([round(a, 3) for a in (x, z, h)])
+        self.plants.append([round(a, 3) for a in (x, z, h)] + [self.species(x, z, h)])
         super()._tree(m, x, z, h)  # Preserve the GLB generator's random sequence.
 
     def data(self):
@@ -132,7 +161,11 @@ class Walk(Campus):
                 for name, parts in blocks.items()
                 for p in rings(union_all(parts))
             ],
+            "facades": self.facades,
+            "courts": self.courts,
             "trees": self.plants,
+            "shrubs": self.shrubs,
+            "rails": rings(union_all(self.balusters)),
             "roads": [
                 {"points": coordinates(line.coords), "w": round(w, 3), "kind": kind}
                 for line, w, kind in self.lines
@@ -153,7 +186,12 @@ def write(name):
         size = int.from_bytes(f.read(4), "little")
         f.seek(20)
         meta = json.loads(f.read(size))["extras"]
-    assert (meta["north"], meta["treeCount"], meta["landmarks"], meta["buildingParts"]) == (
+    assert (
+        meta["north"],
+        meta["treeCount"],
+        meta["landmarks"],
+        meta["buildingParts"],
+    ) == (
         campus.north,
         len(campus.plants),
         campus.marks,
@@ -161,7 +199,8 @@ def write(name):
     ), "Rebuild the GLB with python build.py before exporting walk data."
     assert len(campus.halls) == {"siping": 2, "jiading": 10}[name]
     (HERE / f"{name}.json").write_text(
-        json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False) + "\n",
+        json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+        + "\n",
         encoding="utf-8",
     )
     print(name, {k: len(v) for k, v in data.items() if isinstance(v, list)})

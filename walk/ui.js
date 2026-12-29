@@ -20,7 +20,7 @@ export function createUI({campus, onJump, onReset, onSeat, onZoom}) {
   document.title=names[campus]+'漫游 · 同济大学';
   $('campus-title').textContent='同济大学 · '+names[campus];
   $('tag').textContent=names[campus]+' · ';
-  $('back').href='./#'+campus;
+  $('back').href='./?v=grounds1#'+campus;
   const active=$('campuses').querySelector('a[href="#'+campus+'"]');
   if(active)active.setAttribute('aria-current','page');
   for(const link of $('campuses').querySelectorAll('a')){
@@ -130,9 +130,10 @@ export function createUI({campus, onJump, onReset, onSeat, onZoom}) {
   $('sprint').onclick=()=>setRun(!run);
   $('use').onclick=useSeat;
 
+  const lookupField=$('lookup');
   const motion=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight'];
   document.addEventListener('keydown',e=>{
-    if(e.altKey||e.metaKey||e.ctrlKey||e.isComposing||hud.hidden)return;
+    if(e.altKey||e.metaKey||e.ctrlKey||e.isComposing||e.target===lookupField||hud.hidden)return;
     const key=e.code;
     if(key==='Escape'){unlock();return}
     if(!e.repeat&&((key==='KeyM'&&!help.open)||(key==='KeyH'&&!travel.open))){
@@ -287,7 +288,8 @@ function makeAtlas(data, places, north, jump, state){
   for(const ring of data.land)fill(ring,'#c9dfc5','#a4c4a6');
   for(const ring of data.water)fill(ring,'#80c8cd');
   bg.fillStyle='#9fc49a';
-  for(const [x,z,h] of data.trees){
+  for(const [x,z,h,kind] of data.trees){
+    bg.fillStyle=kind==='cherry'?'#e9aabd':kind==='willow'?'#9bbb71':'#9fc49a';
     bg.beginPath();bg.arc(x,z,h*.28,0,Math.PI*2);bg.fill();
   }
   bg.lineJoin='round';bg.lineCap='round';
@@ -315,23 +317,47 @@ function makeAtlas(data, places, north, jump, state){
     draw();
   }
   list.replaceChildren();
-  places.forEach(({name,group},i)=>{
+  const labels=new Map(),lookup=$('lookup');
+  const ranked=places.map(({name,group},i)=>({name,group,i}));
+  const groups=['主轴与花径','校园地标','教学楼 · 进入教室','楼外入口','步行起点','观察细节','运动场 · 模型编号','建筑外观'];
+  ranked.sort((a,b)=>groups.indexOf(a.group)-groups.indexOf(b.group));
+  ranked.forEach(({name,group,i},order)=>{
     if(group&&group!==lastGroup){
       const label=document.createElement('h3');
-      label.textContent=group;list.append(label);
+      label.textContent=group;list.append(label);labels.set(group,label);
     }
     lastGroup=group;
     const b=document.createElement('button');
     const num=document.createElement('em');
-    num.textContent=String(i+1).padStart(2,'0');
+    num.textContent=String(order+1).padStart(2,'0');
     b.append(num,name);
     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
     svg.innerHTML='<use href="#go"/>';b.append(svg);
     b.onfocus=()=>mark(i);
     b.onpointerenter=e=>{if(e.pointerType!=='touch')mark(i)};
     b.onclick=()=>jump(i);
-    list.append(b);options.push(b);
+    list.append(b);options[i]=b;
   });
+  const visible=i=>!options[i].hidden&&(!['运动场 · 模型编号','建筑外观'].includes(places[i].group)||lookup.value.trim()||i===marked);
+  lookup.oninput=()=>{
+    const needle=lookup.value.trim().toLowerCase(),found=new Set();
+    let first=-1;
+    for(const {i,name,group} of ranked){
+      const show=(name+' '+group).toLowerCase().includes(needle);
+      options[i].hidden=!show;
+      if(show){found.add(group);if(first<0)first=i}
+    }
+    for(const [group,label] of labels)label.hidden=!found.has(group);
+    $('noresults').hidden=first>=0;
+    list.scrollTop=0;mark(needle?first:-1);requestAnimationFrame(draw);
+  };
+  lookup.onkeydown=e=>{
+    if(e.key==='Enter'&&!e.isComposing){
+      const target=ranked.find(({i})=>!options[i].hidden);
+      if(target)jump(target.i);
+    }
+  };
+  dialog.addEventListener('close',()=>{lookup.value='';lookup.oninput()});
   list.onpointerleave=()=>mark(-1);
   dialog.addEventListener('close',()=>mark(-1));
 
@@ -415,7 +441,8 @@ function makeAtlas(data, places, north, jump, state){
     box={cx,cy,scale};
     ground(ctx,cx,cy,scale,w,h);
     ctx.fillStyle='#33746a';ctx.font='bold 11px system-ui';ctx.fillText('N ↑',13,21);
-    for(const [u,v] of coords){
+    for(const [i,[u,v]] of coords.entries()){
+      if(!visible(i))continue;
       ctx.beginPath();ctx.arc(cx+u*scale,cy+v*scale,3.25,0,Math.PI*2);
       ctx.fillStyle='white';ctx.fill();ctx.strokeStyle='#33746a';ctx.lineWidth=1.4;ctx.stroke();
     }
@@ -443,6 +470,7 @@ function makeAtlas(data, places, north, jump, state){
     const {cx,cy,scale}=box;
     let id=-1,best=range;
     coords.forEach(([u,v],i)=>{
+      if(!visible(i))return;
       const d=Math.hypot(e.offsetX-cx-u*scale,e.offsetY-cy-v*scale);
       if(d<best){best=d;id=i}
     });

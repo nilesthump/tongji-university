@@ -1,6 +1,7 @@
 // Coordinates are in metres. The camera points towards -Z when yaw is zero.
 import {toLocal,toWorld,pointIn} from './geo.js';
 import {BASE,CORE,HALL,START,FLIGHT,LAND,layout,mid,roomCode,stairSide,floorIndex,inRoom} from './architecture.js';
+import {avenueObstacles} from './avenue.js';
 import {furnish} from './furniture.js';
 
 const PI=Math.PI, R=.18, CELL=28;
@@ -71,7 +72,18 @@ export class World {
     for(const type of ['land','water','bridges','walkable']){
       for(const poly of data[type])this.index(type,poly);
     }
-    for(const b of data.buildings)this.index('buildings',b.poly);
+    for(const poly of data.rails??[])this.index('buildings',poly);
+    for(const b of data.buildings){
+      if(b.name!=='球网'&&b.name!=='篮球架')this.index('buildings',b.poly);
+    }
+    if(campus==='siping')avenueObstacles((...args)=>this.index('buildings',square(...args)));
+    for(const {x,z,w,d,angle,kind} of data.courts??[]){
+      const a=angle*PI/180,c=Math.cos(a),s=Math.sin(a);
+      const block=(u,v,hw,hd)=>this.index('buildings',square(u,v,hw,hd).map(([i,j])=>
+        [x+c*i-s*j,z+s*i+c*j]));
+      if(kind==='basketball')for(const sign of [-1,1])block(sign*(.45*w+.76),0,.36,.36);
+      if(kind==='tennis'||kind==='volleyball')block(0,0,.10,.4435*d+Math.min(.78,.0565*d-.10)+.1);
+    }
     for(const [x,z,h] of data.trees){
       const r=Math.min(.38,h*.036);
       this.index('trees',square(x,z,r,r));
@@ -80,7 +92,8 @@ export class World {
     this.streetFurniture();
     this.places=[];
     this.destinations();
-    this.jump(0);
+    this.entry=this.places.findIndex(p=>p.name===(campus==='siping'?'四平路正门':'曹安公路校门'));
+    this.jump(this.entry<0?0:this.entry);
   }
   index(type,poly){
     const xs=poly.map(p=>p[0]),zs=poly.map(p=>p[1]);
@@ -145,6 +158,20 @@ export class World {
   viewpoint(m){
     // Walk outward from each landmark until the camera has enough room
     // to see the facade. Give the libraries and entrance signs a front view.
+    const fixed={
+      '曹安公路校门':[-127,256,38*PI/180,.058],
+      '嘉定校区图书馆':[-85,-171,-56*PI/180,.41],
+      '西南一楼':[-298.9,-74.97,-PI/2,.258],
+      '大礼堂':[-260.75,-260.19,-PI/2,.263],
+      '大礼堂前厅':[-260.75,-260.19,-PI/2,.263],
+      '逸夫楼':[193.746,-37.45,0,.296],
+      '图书馆':[142.5,-239.61,-PI/2,.332],
+      '爱校路樱花大道':[-116.6,166.5,0,.039]
+    }[m.name];
+    if(fixed){
+      const [x,z,yaw,pitch]=fixed,p=this.safe(x,z);
+      if(p)return {...p,yaw,pitch};
+    }
     const [angle,gap]=({
       '图书馆':[90,48],'嘉定校区图书馆':[56,52],
       '四平路正门':[90,24],'曹安公路校门':[-38,21],
@@ -195,6 +222,57 @@ export class World {
       const p=this.viewpoint(m);
       if(p)this.places.push({...p,group:'校园地标',name:m.name});
     }
+    // Visitors can approach each named building from the nearest clear
+    // stretch of ground, including buildings without accessible interiors.
+    const known=new Set(this.data.landmarks.map(m=>m.name));
+    const sites=new Map();
+    for(const b of this.data.facades??[]){
+      if(b.base>.1||b.h<3||known.has(b.name)||/图书馆|门厅|校名石|连廊/.test(b.name)||
+         this.schools.some(s=>s.name===b.name))continue;
+      const xx=b.poly.map(v=>v[0]),zz=b.poly.map(v=>v[1]);
+      const w=Math.max(...xx)-Math.min(...xx),d=Math.max(...zz)-Math.min(...zz);
+      const x=Math.min(...xx)+w*.5,z=Math.min(...zz)+d*.5;
+      const size=w*d;
+      if(size>60&&(!sites.has(b.name)||sites.get(b.name).size<size)){
+        sites.set(b.name,{name:b.name,x,z,size,y:b.h});
+      }
+    }
+    this.exteriors=Array.from(sites.values());
+    if(this.campus==='siping'){
+      for(const [name,x,z,yaw,pitch] of [
+        ['正门内 · 林荫大道',319,-240,-PI/2,.037],
+        ['毛像前 · 方柱占位',231,-239.61,-PI/2,.097],
+        ['爱校路 · 樱花段',-116,197,.006,.025]
+      ]){
+        const p=this.safe(x,z);
+        if(p)this.places.push({...p,group:'主轴与花径',name,yaw,pitch});
+      }
+      this.exteriors.push({x:206.682,z:-239.61,name:'毛像广场'});
+    }
+    const courtLabels={basketball:'篮球场',volleyball:'排球场',tennis:'网球场',football:'足球场'};
+    const numbers={};
+    for(const {x,z,w,angle,kind} of this.data.courts??[]){
+      if(!courtLabels[kind])continue;
+      const a=angle*PI/180,c=Math.cos(a),s=Math.sin(a);
+      const u=kind==='basketball'?w*.45-6.7:5.5,v=kind==='basketball'?2.43:2;
+      const tx=kind==='basketball'?w*.45-1:0;
+      const p=this.safe(x+u*c-v*s,z+u*s+v*c);
+      if(!p)continue;
+      const yaw=Math.atan2(x+tx*c-p.x,p.z-z-tx*s);
+      numbers[kind]=(numbers[kind]??0)+1;
+      this.places.push({...p,group:'运动场 · 模型编号',name:courtLabels[kind]+' '+numbers[kind],
+        yaw,pitch:kind==='tennis'?-.14:kind==='basketball'?.097:.025});
+    }
+    for(const m of sites.values()){
+      const p=this.viewpoint(m);
+      if(p)this.places.push({...p,group:'建筑外观',name:m.name});
+    }
+  }
+  start(id){
+    const key={axis:'毛像前 · 方柱占位',cherry:'爱校路 · 樱花段',lane:'正门内 · 林荫大道',
+      library:this.campus==='siping'?'图书馆':'嘉定校区图书馆'}[id]??id;
+    const index=id==='room'?0:this.places.findIndex(p=>p.name===key);
+    return this.jump(index<0?Math.max(0,this.entry):index);
   }
   jump(target){
     const p=typeof target==='number'?this.places[target]:this.safe(target.x,target.z);
@@ -239,10 +317,18 @@ export class World {
       location=s.name+' · '+label;
     }else{
       let range=85;
+      for(const m of this.exteriors){
+        const d=dist(m,this);
+        if(d<Math.min(38,range)){location=m.name+'附近';range=d}
+      }
       for(const m of this.data.landmarks){
         const d=dist(m,this);
         if(d<range){location=m.name+'附近';range=d}
       }
+    }
+    if(!a&&this.campus==='siping'){
+      if(Math.abs(this.x+116)<15&&this.z>-28&&this.z<232)location='爱校路 · 樱花大道';
+      if(Math.abs(this.z+239.61)<12&&this.x>198&&this.x<331)location=this.x<242?'毛像广场 · 方柱占位':'正门林荫道';
     }
     return {x:this.x,z:this.z,y:this.y+(this.standing?1.17:1.63),yaw:this.yaw,pitch:this.pitch,
       location,floor:a?a.f+1:0,seat:this.standing?'起立':this.nearby(a)?'坐下':''};

@@ -1,11 +1,13 @@
 """Check the exported scene, GLB attribute layout and optional offline bundle."""
 
-from pathlib import Path
 import base64
 import gzip
+import hashlib
 import json
 import struct
 import sys
+from pathlib import Path
+
 import numpy as np
 
 ROOT = Path(__file__).resolve().parent
@@ -30,7 +32,9 @@ def check(name, html=None):
         dtype = {5126: "<f4", 5125: "<u4", 5121: "u1"}[component]
         assert view["byteLength"] == acc["count"] * count * np.dtype(dtype).itemsize
         assert view["byteOffset"] + view["byteLength"] <= len(binary)
-        return np.frombuffer(binary, dtype, count * acc["count"], view["byteOffset"]).reshape(-1, count)
+        return np.frombuffer(
+            binary, dtype, count * acc["count"], view["byteOffset"]
+        ).reshape(-1, count)
 
     lo, hi, triangles = np.full(3, np.inf), np.full(3, -np.inf), 0
     for node in doc["nodes"]:
@@ -42,6 +46,15 @@ def check(name, html=None):
             normal = read(a["NORMAL"], 5126, "VEC3", 3)
             colors = read(a["COLOR_0"], 5121, "VEC4", 4)
             faces = read(prim["indices"], 5125, "SCALAR", 1).reshape(-1, 3)
+            if node["name"] == "中心纪念像":
+                # Exact geometry and colours retained from b0c8b1e.
+                digest = hashlib.sha256()
+                for arr in (pos, normal, colors, faces):
+                    digest.update(arr.tobytes())
+                assert (
+                    digest.hexdigest()
+                    == "a83d660707edd7ef4935ee3f58c148f2e267e6bf083a4819ea5db8b5d16589d3"
+                )
             assert len(pos) == len(normal) == len(colors) > 0
             assert doc["accessors"][a["COLOR_0"]]["normalized"]
             assert np.all(colors[:, 3] == 255) and np.all(np.isfinite(pos))
@@ -50,7 +63,11 @@ def check(name, html=None):
             lo, hi = np.minimum(lo, pos.min(axis=0)), np.maximum(hi, pos.max(axis=0))
             triangles += len(faces)
 
+    if name == "siping":
+        assert sum(node["name"] == "中心纪念像" for node in doc["nodes"]) == 1
     extra = doc["extras"]
+    assert sum(extra["canopies"].values()) == extra["treeCount"]
+    assert extra["shrubs"] > 0 and extra["paintedCrossings"] > 0
     assert extra["unit"] == "metre" and extra["treeCount"] > 0
     labels = extra["landmarks"]
     assert len(set(p["name"] for p in labels)) == len(labels) > 0

@@ -1,10 +1,25 @@
 # 同济大学 · 校园三维模型
 
-[步行漫游四平路](https://nilesthump.github.io/tongji-university/walk.html?v=hd1#siping)　·　[步行漫游嘉定](https://nilesthump.github.io/tongji-university/walk.html?v=hd1#jiading)　·　[切换鸟瞰](https://nilesthump.github.io/tongji-university/)　·　[高校目录](https://nilesthump.github.io/universities/)
+[步行漫游四平路](https://nilesthump.github.io/tongji-university/walk.html?v=grounds1#siping)　·　[步行漫游嘉定](https://nilesthump.github.io/tongji-university/walk.html?v=grounds1#jiading)　·　[切换鸟瞰](https://nilesthump.github.io/tongji-university/)　·　[高校目录](https://nilesthump.github.io/universities/)
 
 ## 第一人称漫游
 
-四平路从教学北楼的双屏白板教室开始，嘉定从安楼的投影绿板教室开始。点「去哪里」找到「观察细节」，可直接到黑板前，或站到讲台旁看桌椅。用放大镜或键盘 **F** 切换两倍视角。
+四平路从正门向图书馆方向走，嘉定从曹安公路校门出发。点小地图或按 **M**，输入楼名、球场名或教室编号，选择地点。手机左下角摇杆控制行走，右侧拖动转向。放大镜或 **F** 可切换两倍视角。
+
+| 四平路校区 | 嘉定校区 |
+| --- | --- |
+| [![正门内的林荫大道](walk/siping-lane.jpg)](https://nilesthump.github.io/tongji-university/walk.html?v=grounds1&start=lane#siping) | [![嘉定校区正门](walk/jiading-stone.jpg)](https://nilesthump.github.io/tongji-university/walk.html?v=grounds1#jiading) |
+| [正门林荫道](https://nilesthump.github.io/tongji-university/walk.html?v=grounds1&start=lane#siping) · [毛像前](https://nilesthump.github.io/tongji-university/walk.html?v=grounds1&start=axis#siping) | [校名石](https://nilesthump.github.io/tongji-university/walk.html?v=grounds1#jiading) · [图书馆](https://nilesthump.github.io/tongji-university/walk.html?v=grounds1&start=library#jiading) |
+| [![爱校路](walk/siping-cherry.jpg)](https://nilesthump.github.io/tongji-university/walk.html?v=grounds1&start=cherry#siping) | [![朋园红砖外墙](walk/jiading-peng.jpg)](https://nilesthump.github.io/tongji-university/walk.html?v=grounds1&start=朋园#jiading) |
+| [爱校路樱花段](https://nilesthump.github.io/tongji-university/walk.html?v=grounds1&start=cherry#siping) | [朋园](https://nilesthump.github.io/tongji-university/walk.html?v=grounds1&start=朋园#jiading) |
+| [![大礼堂](walk/siping-auditorium.jpg)](https://nilesthump.github.io/tongji-university/walk.html?v=grounds1&start=大礼堂#siping) | [![篮球场](walk/jiading-court.jpg)](https://nilesthump.github.io/tongji-university/walk.html?v=grounds1&start=篮球场%201#jiading) |
+| [大礼堂](https://nilesthump.github.io/tongji-university/walk.html?v=grounds1&start=大礼堂#siping) | [篮球场](https://nilesthump.github.io/tongji-university/walk.html?v=grounds1&start=篮球场%201#jiading) |
+
+四平路正门内的毛像保留原方柱，占位体没有套用试模尺寸。[试模依据、轮廓偏差与版本校验](monument.md)记录了本轮对照结果。
+
+### 从教学楼开始
+
+[教学北楼](https://nilesthump.github.io/tongji-university/walk.html?v=grounds1&start=room#siping)和[安楼](https://nilesthump.github.io/tongji-university/walk.html?v=grounds1&start=room#jiading)可直接进入教室。点「去哪里」找到「观察细节」，可直接到黑板前，或站到讲台旁看桌椅。
 
 | 教学北楼 · Blender 渲染 | 安楼 · Blender 渲染 |
 | --- | --- |
@@ -12,11 +27,11 @@
 
 ### 实时场景与操作
 
-从教室后排出发，沿中间过道走向讲台，或从后门进入楼道。沿楼道走到尽头可以上楼。要去室外，在一层门厅向两侧的外门走。也可以直接打开地图，选择楼外入口或校园地标。
+进入教室后，从后排出发，沿中间过道走向讲台，或从后门进入楼道。沿楼道走到尽头可以上楼。要去室外，在一层门厅向两侧的外门走。也可以直接打开地图，选择楼外入口或校园地标。
 
 | 四平路 · 教学北楼 | 嘉定 · 安楼 |
 | --- | --- |
-| [![教学北楼教室](walk/siping-room.jpg)](https://nilesthump.github.io/tongji-university/walk.html?v=hd1#siping) | [![安楼教室](walk/jiading-room.jpg)](https://nilesthump.github.io/tongji-university/walk.html?v=hd1#jiading) |
+| [![教学北楼教室](walk/siping-room.jpg)](https://nilesthump.github.io/tongji-university/walk.html?v=grounds1&start=room#siping) | [![安楼教室](walk/jiading-room.jpg)](https://nilesthump.github.io/tongji-university/walk.html?v=grounds1&start=room#jiading) |
 | [下载教学北楼四层室内 GLB](models/siping-interior.glb) | [下载安楼四层室内 GLB](models/jiading-interior.glb) |
 
 - **手机**　拖动左下角摇杆走动，滑动画面转头。靠近座位时点「坐下」或「起立」。点小地图选地点或切换校区。
@@ -41,18 +56,29 @@
 
 ## 鸟瞰与室外模型
 
-四平路和嘉定各有一份可独立打开的 GLB。两份模型根据校园总平面图手工定位，用航拍和建筑资料调整楼群、屋顶与立面。每个校区可定位 18 个地标。
+四平路和嘉定各有一份可独立打开的 GLB。两份模型根据校园总平面图手工定位，用航拍和建筑资料调整楼群、屋顶与立面。鸟瞰中四平路有 22 个地标，嘉定有 18 个。步行地图还可搜索单体楼宇、球场和教学楼入口，合计可选 337 个到达点。
 
 | 校区 | 下载 GLB | 航拍与总平面图 | 建筑组成体 | 三角面 |
 | --- | --- | --- | ---: | ---: |
-| 四平路 | [siping.glb](https://raw.githubusercontent.com/nilesthump/tongji-university/main/models/siping.glb) | [四平路建模依据](sources-siping.md) | 247 | 160,006 |
-| 嘉定 | [jiading.glb](https://raw.githubusercontent.com/nilesthump/tongji-university/main/models/jiading.glb) | [嘉定建模依据](sources-jiading.md) | 172 | 149,159 |
+| 四平路 | [siping.glb](https://raw.githubusercontent.com/nilesthump/tongji-university/main/models/siping.glb) | [四平路建模依据](sources-siping.md) | 268 | 243,727 |
+| 嘉定 | [jiading.glb](https://raw.githubusercontent.com/nilesthump/tongji-university/main/models/jiading.glb) | [嘉定建模依据](sources-jiading.md) | 198 | 268,775 |
 
 组成体指逐段建模的建筑体块。例如图书馆的裙房与塔楼分别计入，同一建筑可以含多个体块。数量不代表实际楼栋数。
 
+### 室外覆盖与精度
+
+| 校区 | 道路、步道及桥面中心线 | 其中桥面 | 运动场地 | 树木 | 灌木组 | 步行到达点 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 四平路 | 215 | 9 | 29 | 1,805 | 3,708 | 227 |
+| 嘉定 | 179 | 14 | 16 | 2,169 | 7,474 | 110 |
+
+这些数字统计模型内的对象。每条折线算一条中心线，实际一条路可能由多段拼成。球场序号只用于在模型中区分场地。未能确认正式名称的楼宇用建筑组团和编号标识。
+
+网页在靠近建筑时按楼体轮廓添加立面、窗框、遮阳构件、门廊、阳台、空调机及短步道。除专门细化的建筑外，同类外墙复用参数化样式。独立室外 GLB 用于鸟瞰，近景立面、花坛、路灯、细枝树叶、球网等由漫游网页另行生成。以上细节含视觉估计，不能逐项保证位置和形状与现场一致。
+
 ## 四平路校区
 
-从四平路正门沿林荫道望向图书馆，双塔前的草坪两侧是教学南楼和教学北楼。主区以南是南区运动场，东区隔四平路相望。彰武路片区单独显示，中间留白为模型省略的校外街区。
+从四平路正门沿林荫道望向图书馆，双塔前的草坪两侧是教学南楼和教学北楼。主区以南是南区运动场，东区隔四平路相望。彰武路和铁岭路片区单独显示，中间留白为模型省略的校外街区。
 
 [![四平路全景，含主区、东区、南区和彰武路片区](previews/siping.jpg)](previews/siping.jpg)
 
@@ -82,13 +108,13 @@
 
 ## 本地运行与验证
 
-在学校仓库根目录启动静态 HTTP 服务，打开 [第一人称漫游](http://127.0.0.1:8000/walk.html?v=hd1#siping)。请用 HTTP 打开 ES 模块。网页附带 Three.js 和 CPU 光栅渲染器，无需安装前端运行时或访问第三方 CDN。浏览器不支持 WebGL 2 时移动过程中会降低渲染分辨率，静止后自动细化。单文件离线导出包含鸟瞰，步行模式由完整仓库或在线站点提供。
+在学校仓库根目录启动静态 HTTP 服务，打开 [第一人称漫游](http://127.0.0.1:8000/walk.html?v=grounds1#siping)。请用 HTTP 打开 ES 模块。网页附带 Three.js 和 CPU 光栅渲染器，无需安装前端运行时或访问第三方 CDN。浏览器不支持 WebGL 2 时移动过程中会降低渲染分辨率，静止后自动细化。单文件离线导出包含鸟瞰，步行模式由完整仓库或在线站点提供。
 
 ```sh
 python -m http.server 8000 --bind 127.0.0.1
 ```
 
-用 Node 24 运行步行校验。检查每栋楼的出入口、每间教室的前后门、座位碰撞、中间过道、上下楼、目的地和边界。
+用 Node 24 运行步行校验。检查校门到中轴、人行桥、球场及可进入教学楼的出入口、每间教室的前后门、座位碰撞、中间过道、上下楼、目的地和边界。
 
 ```sh
 node walk/verify.mjs
@@ -155,7 +181,7 @@ python verify.py Tongji-Campuses.html
 
 这是非官方的校园展示模型，使用不同年份的公开资料，按局部平面坐标绘制。每单位约为 1 米，Y 轴向上。两校区各有自己的原点。模型元数据 `extras` 记录了比例、北向和地标坐标，节点的 `extras.layer` 可用于过滤图层。
 
-没有原始多角度航测照片、地面控制点或完整竣工图。楼高、窗格、屋顶设备、支路与树位多为估算或程序化布置。四平路未覆盖铁岭路等外围宿舍，嘉定省略嘉实广场等校外街区。教学楼内部采用估算布局，未包含地下设施和地势高差。请勿用于测绘、施工或导航。
+没有原始多角度航测照片、地面控制点或完整竣工图。楼高、窗格、屋顶设备、支路与树位多为估算或程序化布置。四平路南区新宿舍和综合运动馆采用规划图外形，未核实竣工状态。嘉定省略嘉实广场等校外街区。教学楼内部采用估算布局，未包含地下设施和地势高差。请勿用于测绘、施工或导航。
 
 参考照片和校园图仅提供原站链接。本页图片均由模型渲染。
 

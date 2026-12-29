@@ -161,6 +161,13 @@ kbd{font:500 12px/1.4 ui-monospace,monospace;padding:2px 6px;border-radius:5px;b
 #radar{position:absolute;left:var(--left);top:calc(var(--top) + 64px);width:clamp(110px,10vw,150px);height:auto;aspect-ratio:1;border-radius:50%;padding:3px;overflow:hidden}
 #mini{display:block;width:100%;height:100%;border-radius:50%;overflow:hidden}
 #map{cursor:crosshair}
+.chooser{min-width:0;display:flex;flex-direction:column;gap:7px}
+#lookup{font:inherit;font-size:16px;box-sizing:border-box;border:1px solid var(--line);background:white;padding:9px 12px;border-radius:10px;width:100%;color:#254342}
+#lookup:focus{outline:2px solid #308b83;outline-offset:1px}
+#noresults{margin:0;padding:8px;color:var(--secondary);font-size:13px}
+#destinations button[hidden]{display:none}
+#destinations:has(+ #noresults:not([hidden])){height:0}
+@media(max-width:730px){#destinations{height:clamp(132px,29dvh,300px)}}
 #scope{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 #lock[aria-pressed=true]{background:#ffffff29}
 #zoom[aria-pressed=true]{background:#d7f8e6;color:#12524b}
@@ -216,9 +223,9 @@ kbd{font:500 12px/1.4 ui-monospace,monospace;padding:2px 6px;border-radius:5px;b
     <div id="plot"><canvas id="map" aria-label="选择地点前往，正北向上"></canvas>
       <div id="key"><span>当前位置</span><span>教学楼</span><span>地标</span></div>
     </div>
-    <div id="destinations"></div>
+    <div class="chooser"><input type="search" id="lookup" aria-label="搜索校园地点" autocomplete="off" placeholder="搜索楼名、地标或教室"><div id="destinations"></div><p id="noresults" hidden>没有匹配的地点，试试楼名或编号。</p></div>
   </div>
-  <footer>从列表选择地标与教室，或点地图上的空地前往室外。教室和走廊按常用尺寸建模，位置与布局为示意。</footer>
+  <footer>点击地图空地或搜索地点。建筑尺寸、绿化及室内布局含估算，普通楼宇仅开放外观。</footer>
 </dialog>
 <dialog id="help" class="dialog" aria-labelledby="help-title">
   <header><h2 id="help-title">漫游操作</h2><button data-close class="icon" aria-label="关闭操作帮助"><svg><use href="#close"/></svg></button></header>
@@ -258,20 +265,24 @@ kbd{font:500 12px/1.4 ui-monospace,monospace;padding:2px 6px;border-radius:5px;b
 <script type="importmap">{
   "imports": {
     "./walk/architecture.js": "./walk/architecture.js?v=f9f2e32b",
+    "./walk/avenue.js": "./walk/avenue.js?v=0fed4fb0",
+    "./walk/facade-skins.js": "./walk/facade-skins.js?v=6523b743",
+    "./walk/facades.js": "./walk/facades.js?v=544bca57",
     "./walk/finishes.js": "./walk/finishes.js?v=7938fb03",
     "./walk/furniture.js": "./walk/furniture.js?v=6430661d",
     "./walk/geo.js": "./walk/geo.js?v=e06aef8f",
     "./walk/landmark-skins.js": "./walk/landmark-skins.js?v=7d572fd3",
     "./walk/landmarks.js": "./walk/landmarks.js?v=ba4973ef",
-    "./walk/landscape.js": "./walk/landscape.js?v=f3e9f657",
+    "./walk/landscape.js": "./walk/landscape.js?v=e29a4293",
     "./walk/lighting.js": "./walk/lighting.js?v=cf789f5e",
-    "./walk/motion.js": "./walk/motion.js?v=ac85880e",
-    "./walk/scene.js": "./walk/scene.js?v=ada60f28",
+    "./walk/motion.js": "./walk/motion.js?v=43c97a00",
+    "./walk/scene.js": "./walk/scene.js?v=0e85d0a3",
     "./walk/software.js": "./walk/software.js?v=300925e9",
+    "./walk/sports.js": "./walk/sports.js?v=885dcd84",
     "./walk/teaching.js": "./walk/teaching.js?v=9a2edc8c",
-    "./walk/ui.js": "./walk/ui.js?v=1779c83d"
+    "./walk/ui.js": "./walk/ui.js?v=1d45bcda"
   }
 }</script>
-<script type="module" src="./walk/app.js?v=d797ba25"></script>
+<script type="module" src="./walk/app.js?v=a1bb2354"></script>
 </body>
 </html>

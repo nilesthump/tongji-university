@@ -1,25 +1,24 @@
 """Geometry for an architectural study model. Local X/Z plane, Y up, metres."""
 
+import json
+import random
+import struct
 from collections import defaultdict
 from functools import lru_cache
-from math import sin, cos, radians, pi, hypot, sqrt, atan2, degrees
-import random
-import json
-import struct
+from math import atan2, cos, degrees, hypot, pi, radians, sin, sqrt
 
-import numpy as np
 import mapbox_earcut as earcut
+import numpy as np
 from shapely import (
+    LineString,
     Point,
     Polygon,
-    LineString,
-    union_all,
-    prepare,
     contains_xy,
-    orient_polygons,
     make_valid,
+    orient_polygons,
+    prepare,
+    union_all,
 )
-from shapely.ops import substring
 
 WALL = dict(
     academic="#e7d8c2",
@@ -75,7 +74,9 @@ def rgb(value):
     if not isinstance(value, str):
         return value
     raw = bytes.fromhex(value.lstrip("#"))
-    return tuple(max(1, round(((a / 255 + 0.055) / 1.055) ** 2.4 * 255)) for a in raw[:3]) + (255,)
+    return tuple(
+        max(1, round(((a / 255 + 0.055) / 1.055) ** 2.4 * 255)) for a in raw[:3]
+    ) + (255,)
 
 
 def shade(c, factor):
@@ -127,7 +128,11 @@ class Mesh:
             ends = np.cumsum(list(map(len, rings)), dtype=np.uint32)
             tri = earcut.triangulate_float64(np.array(coords), ends).reshape(-1, 3)
             if len(tri):
-                self.face([(x, y, z) for x, z in coords], c, (tri if flip else tri[:, ::-1]).tolist())
+                self.face(
+                    [(x, y, z) for x, z in coords],
+                    c,
+                    (tri if flip else tri[:, ::-1]).tolist(),
+                )
 
     def solid(self, g, base, top, c, cap=None, bottom=False):
         for p in polygons(g):
@@ -184,6 +189,9 @@ class Campus:
         self.trees = []
         self.blocks = []
         self.planted = 0
+        self.balusters, self.shrubs = [], []
+        self.crosswalks = 0
+        self.canopies = defaultdict(int)
 
     def site(self, boundary, scale, north=0):
         self.s = scale
@@ -223,7 +231,9 @@ class Campus:
         count = max(1, round(hypot(x2 - x1, y2 - y1) / spacing))
         for i in range(count + 1):
             self.tree(
-                x1 + (x2 - x1) * i / count, y1 + (y2 - y1) * i / count, h * self.rand.uniform(0.89, 1.12)
+                x1 + (x2 - x1) * i / count,
+                y1 + (y2 - y1) * i / count,
+                h * self.rand.uniform(0.89, 1.12),
             )
 
     def box(self, name, x, y, w, d, h, angle=0, color="#ffffff", base=0):
@@ -250,10 +260,15 @@ class Campus:
             low = base + h + 0.18
             high = low + min(d * 0.2, 5.2)
             m.prism(q, low - 0.23, low, shade(ROOF[roof], 0.76))
-            u, v = cos(radians(angle)) * (w - d * 0.62) * 0.5, sin(radians(angle)) * (w - d * 0.62) * 0.5
+            u, v = (
+                cos(radians(angle)) * (w - d * 0.62) * 0.5,
+                sin(radians(angle)) * (w - d * 0.62) * 0.5,
+            )
             l, r = (cx - u, high, cz - v), (cx + u, high, cz + v)
             a, b, c, e = [(xx, low, zz) for xx, zz in q]
-            for face, col in zip([[b, a, l, r], [c, b, r], [e, c, r, l], [a, e, l]], [1, 0.93, 1, 0.9]):
+            for face, col in zip(
+                [[b, a, l, r], [c, b, r], [e, c, r, l], [a, e, l]], [1, 0.93, 1, 0.9]
+            ):
                 m.face(face, shade(ROOF[roof], col))
 
     def poly(self, name, points, h, style="academic", roof="flat", base=0):
@@ -263,7 +278,10 @@ class Campus:
         m = self.meshes["buildings", name]
         color = shade(WALL.get(style, style), self.rand.uniform(0.94, 1.035))
         cap = ROOF.get(
-            roof, "#d4d2c7" if style not in ("dark", "glass", "lab", "industrial") else "#b2bfc3"
+            roof,
+            "#d4d2c7"
+            if style not in ("dark", "glass", "lab", "industrial")
+            else "#b2bfc3",
         )
         top = base + h
         m.solid(g, base, top, color, cap, True)
@@ -273,8 +291,15 @@ class Campus:
             rise = 0.31 + (len(self.blocks) % 5) * 0.018
             m.solid(rim, top - 0.12, top + rise, "#ece9dd", "#ede9df")
             inner = g.buffer(-0.52, join_style="mitre")
-            m.surface(inner, top + rise + 0.012, shade(cap, self.rand.uniform(0.89, 1.04)))
-            if g.area > 420 and h >= 9 and roof == "flat" and style not in ("hall", "historic"):
+            m.surface(
+                inner, top + rise + 0.012, shade(cap, self.rand.uniform(0.89, 1.04))
+            )
+            if (
+                g.area > 420
+                and h >= 9
+                and roof == "flat"
+                and style not in ("hall", "historic")
+            ):
                 # Raised service core and paired vents, placed only on usable roofs.
                 p = g.representative_point()
                 side = min(10, sqrt(g.area) * 0.17)
@@ -284,13 +309,24 @@ class Campus:
                 ang = degrees(atan2(b[1] - a[1], b[0] - a[0]))
                 core = rect_points(u, v, side, side * 0.70, ang)
                 if inner.contains(Polygon(core)):
-                    m.prism(core, top + 0.30, top + min(2.9, h * 0.2), "#c4bdb1", "#e7e4dc")
+                    m.prism(
+                        core, top + 0.30, top + min(2.9, h * 0.2), "#c4bdb1", "#e7e4dc"
+                    )
                     for s in (-1, 1):
-                        vent = rect_points(u + s * 0.17 * side, v, side * 0.2, side * 0.18)
-                        m.prism(vent, top + min(2.9, h * 0.2), top + min(2.9, h * 0.2) + 0.36, "#858b88")
+                        vent = rect_points(
+                            u + s * 0.17 * side, v, side * 0.2, side * 0.18
+                        )
+                        m.prism(
+                            vent,
+                            top + min(2.9, h * 0.2),
+                            top + min(2.9, h * 0.2) + 0.36,
+                            "#858b88",
+                        )
         if h < 3.1:
             return
-        floors = min(40, max(1, round(h / (5.8 if style in ("industrial", "hall") else 3.65))))
+        floors = min(
+            40, max(1, round(h / (5.8 if style in ("industrial", "hall") else 3.65)))
+        )
         glass = style in ("glass", "dark")
         for p in polygons(g):
             for ring in [p.exterior, *p.interiors]:
@@ -303,18 +339,33 @@ class Campus:
                     def band(u, v, lo, hi, col, off=0.065):
                         ax, az = x + ux * u + uz * off, z + uz * u - ux * off
                         bx, bz = x + ux * v + uz * off, z + uz * v - ux * off
-                        m.face([(ax, lo, az), (ax, hi, az), (bx, hi, bz), (bx, lo, bz)], col)
+                        m.face(
+                            [(ax, lo, az), (ax, hi, az), (bx, hi, bz), (bx, lo, bz)],
+                            col,
+                        )
 
-                    band(0.02, length - 0.02, base, base + min(0.72, h * 0.1), shade(color, 0.65))
+                    band(
+                        0.02,
+                        length - 0.02,
+                        base,
+                        base + min(0.72, h * 0.1),
+                        shade(color, 0.65),
+                    )
                     if length < 5 and not glass:
                         continue
-                    bay = 4.0 if style in ("brick", "dorm", "historic") else (13 if glass else 7.6)
+                    bay = (
+                        4.0
+                        if style in ("brick", "dorm", "historic")
+                        else (13 if glass else 7.6)
+                    )
                     n = max(1, round((length - 1.0) / bay))
                     edge = min(1.05, length * 0.08) if not glass else 0.26
                     step = (length - 2 * edge) / n
                     pane = "#446271" if style not in ("brick", "dark") else "#394f5e"
                     if glass:
-                        band(0.18, length - 0.18, base + 0.32, top - 0.3, "#517786", 0.04)
+                        band(
+                            0.18, length - 0.18, base + 0.32, top - 0.3, "#517786", 0.04
+                        )
                     for floor in range(floors):
                         bottom = base + floor * h / floors
                         ratio = 0.23 if not glass else 0.065
@@ -348,7 +399,14 @@ class Campus:
                     if glass and length > 7:
                         for k in range(1, n * 3):
                             mid = edge + step * k / 3
-                            band(mid - 0.08, mid + 0.08, base + 0.1, top - 0.08, "#dfdfd4", 0.13)
+                            band(
+                                mid - 0.08,
+                                mid + 0.08,
+                                base + 0.1,
+                                top - 0.08,
+                                "#dfdfd4",
+                                0.13,
+                            )
 
     def track(self, x, y, w, d, angle=0):
         """Eight-lane oval, home straight, centre pitch and striped turf."""
@@ -370,7 +428,14 @@ class Campus:
             rad = d * 0.5 - margin * i / 8
             g = line.buffer(rad, quad_segs=20)
             m.surface(g.difference(g.buffer(-0.13)), 0.508, "#f7dfbd")
-        self.court(x, y, min(w * 0.61, r * 2 + d * 0.34) / self.s, d * 0.605 / self.s, angle, "football")
+        self.court(
+            x,
+            y,
+            min(w * 0.61, r * 2 + d * 0.34) / self.s,
+            d * 0.605 / self.s,
+            angle,
+            "football",
+        )
 
     def court(self, x, y, w, d, angle=0, kind="basketball"):
         if d > w:
@@ -379,9 +444,12 @@ class Campus:
         w, d = w * self.s, d * self.s
         m = self.meshes[
             "sports",
-            dict(tennis="网球场", volleyball="排球场", football="足球场", basketball="篮球场").get(
-                kind, kind
-            ),
+            dict(
+                tennis="网球场",
+                volleyball="排球场",
+                football="足球场",
+                basketball="篮球场",
+            ).get(kind, kind),
         ]
         ca, sa = cos(radians(angle)), sin(radians(angle))
 
@@ -395,16 +463,23 @@ class Campus:
             return Point(*pos(u, v)).buffer(r, quad_segs=10)
 
         def line(g):
-            m.surface(g.difference(g.buffer(-min(0.18, d * 0.009), join_style="mitre")), 0.59, "#fcf6dc")
+            m.surface(
+                g.difference(g.buffer(-min(0.18, d * 0.009), join_style="mitre")),
+                0.59,
+                "#fcf6dc",
+            )
 
         footprint = rect(w, d)
         self.excluded.append(footprint)
         m.surface(
             footprint,
             0.525,
-            dict(basketball="#679a91", tennis="#498880", volleyball="#448a93", football="#6d9f59").get(
-                kind, "#659c85"
-            ),
+            dict(
+                basketball="#679a91",
+                tennis="#498880",
+                volleyball="#448a93",
+                football="#6d9f59",
+            ).get(kind, "#659c85"),
         )
         a, b = w * 0.90, d * 0.887
         if kind == "football":
@@ -445,10 +520,12 @@ class Campus:
         line(rect(a, b))
 
     def _terrain(self):
+        from streets import bridge, surface_details
+
         land = self.meshes["ground", "场地 · 基座"]
         water = self.meshes["water", "河湖 · 驳岸"]
         street = self.meshes["roads", "道路 · 步道"]
-        marks = self.meshes["detail", "路面标线"]
+        self.meshes["detail", "路面标线"]  # Keep export layer order stable.
         # Raised contour board follows the boundary, including outlying parcels.
         outline = self.land.buffer(3, quad_segs=4)
         land.solid(outline.buffer(0.9), -10, -1.6, "#c0b8a9", "#ede4d3", True)
@@ -470,15 +547,16 @@ class Campus:
                     for dist in np.arange(5, row.length, 11.5):
                         point = row.interpolate(dist)
                         canopy.append((point.x, point.y, self.rand.uniform(8.4, 12.6)))
-            if k in ("road", "avenue") and w >= 9:
-                for dist in np.arange(3, path.length - 4, 10.5):
-                    dash = substring(path, dist, dist + 4.6).buffer(0.136, cap_style="flat")
-                    marks.surface(dash.intersection(outline), 0.37, "#efead4")
             if k == "bridge":
-                for side in (-1, 1):
-                    rail = path.offset_curve((w * 0.5 - 0.22) * side).buffer(0.24, cap_style="flat")
-                    street.solid(rail, 0.63, 1.69, "#d3c5ad", "#fff5dd")
+                bridge(self, path, w)
         cover = {k: union_all(v).intersection(outline) for k, v in cover.items()}
+        # Clip at grade only. Paths under elevated volumes remain open.
+        at_grade = union_all(
+            [g for _, g, b, h in self.blocks if b < 1.95 and h + b > 0.6]
+        )
+        for key in ("road", "avenue", "path", "track", "parking", "garden"):
+            if key in cover:
+                cover[key] = cover[key].difference(at_grade)
         lake = cover.get("water", Polygon())
         islands = union_all(
             [
@@ -500,32 +578,56 @@ class Campus:
                 x, z = self.rand.uniform(a, c), self.rand.uniform(b, d)
                 r = self.rand.uniform(0.8, 4.2)
                 if contains_xy(lake, x - r, z) and contains_xy(lake, x + r, z):
-                    water.surface(Polygon(rect_points(x, z, 2 * r, 0.39, -6)), 0.225, "#a6dfd8")
+                    water.surface(
+                        Polygon(rect_points(x, z, 2 * r, 0.39, -6)), 0.225, "#a6dfd8"
+                    )
         for i, (k, g) in enumerate(cover.items()):
             col = LAND.get(k, k)
             if k == "water":
                 continue
             if k in ("road", "avenue", "path", "bridge", "track", "rail"):
-                y = dict(road=0.32, avenue=0.345, path=0.265, bridge=0.67, track=0.406, rail=0.43)[k]
+                y = dict(
+                    road=0.32,
+                    avenue=0.345,
+                    path=0.265,
+                    bridge=0.67,
+                    track=0.406,
+                    rail=0.43,
+                )[k]
                 if k == "bridge":
                     street.solid(g, 0.24, y, "#aaa59a", col)
                 else:
-                    if k in ("road", "avenue"):
-                        street.surface(
-                            g.buffer(1.24, quad_segs=3).intersection(outline),
-                            0.285 if k == "road" else 0.299,
-                            "#ded9c9",
-                        )
                     street.surface(g, y, col)
             else:
-                y = {"forest": 0.031, "grass": 0.049, "park": 0.064, "garden": 0.083}.get(
-                    k, 0.11 + 0.002 * i
-                )
+                y = {
+                    "forest": 0.031,
+                    "grass": 0.049,
+                    "park": 0.064,
+                    "garden": 0.083,
+                }.get(k, 0.11 + 0.002 * i)
                 if k == "garden":
                     y = 0.382
                 layer = street if k in ("plaza", "paving", "parking", "wood") else land
                 layer.surface(g, y, col)
+        surface_details(self, cover, lake)
         self._vegetation(cover, canopy)
+        shrubs = self.meshes["trees", "灌木 · 绿篱"]
+        for i, (x, z, h) in enumerate(self.shrubs):
+            crown = [
+                (
+                    x + h * 1.21 * cos(i + k * pi * 0.4),
+                    h * 0.38,
+                    z + h * sin(i + k * pi * 0.4),
+                )
+                for k in range(5)
+            ]
+            crown += [(x, h + 0.16, z), (x, 0.02, z)]
+            shrubs.face(
+                crown,
+                LEAVES[(i * 7) % 10],
+                [(k, 5, (k + 1) % 5) for k in range(5)]
+                + [(k, (k + 1) % 5, 6) for k in range(5)],
+            )
 
     def _vegetation(self, cover, rows):
         # Poisson-like thinning, with denser crowns in the mapped groves.
@@ -562,6 +664,19 @@ class Campus:
             if grove or rand.random() < 0.36:
                 plant(x, z, rand.uniform(7.3, 14.5), 7.1 if grove else 9.6)
 
+    def species(self, x, z, h):
+        px, pz = x / self.s + self.origin[0], z / self.s + self.origin[1]
+        if self.north == -22:
+            if 337 < pz < 430 and abs(px - 233) < 6.6 and h < 8.6:
+                return "cherry"
+            if 312 < px < 386 and abs(pz - 269) < 7.5:
+                return "plane"
+        if contains_xy(self.shore, x, z) and int(17 * x + 7 * z) % 3:
+            return "willow"
+        if self.north == 0 and h > 10.5 and int(x + z) % 3 == 1:
+            return "conifer"
+        return "broad"
+
     def _tree(self, m, x, z, h):
         rand = self.rand
         tone = rand.choice(LEAVES)
@@ -578,21 +693,52 @@ class Campus:
                 for i in range(n)
             ]
 
-        trunk = ring(3, h * 0.033, 0)
-        for k in range(3):
-            a, b = trunk[k - 1], trunk[k]
-            m.face([a, (a[0], h * 0.51, a[2]), (b[0], h * 0.51, b[2]), b], "#82654c")
-        low = ring(5, r * 0.79, 0.315 * h)
-        mid = ring(5, r, 0.615 * h, 0.38)
-        high = ring(5, r * 0.57, 0.87 * h, 0.19)
-        for i in range(5):
-            j = i - 1
-            m.face([low[j], low[i], (x, 0.185 * h, z)], shade(tone, 0.62))
-            m.face([low[j], mid[j], mid[i]], shade(tone, 0.83))
-            m.face([low[j], mid[i], low[i]], shade(tone, 0.84))
-            m.face([mid[j], high[j], high[i]], tone)
-            m.face([mid[j], high[i], mid[i]], tone)
-            m.face([high[j], (x, h, z), high[i]], shade(tone, 1.16))
+        species = self.species(x, z, h)
+        self.canopies[species] += 1
+        if species == "cherry":
+            tone = ["#f3cddd", "#efbccc", "#ffebe7"][int(z) % 3]
+            r *= 1.19
+        elif species == "plane":
+            r *= 1.14
+        elif species == "conifer":
+            r *= 0.58
+            tone = "#508365"
+        elif species == "willow":
+            tone = "#96b949"
+        # Shared vertices keep a smooth, bevelled canopy without duplicating
+        # every point for each face in a stand of several thousand trees.
+        trunk = ring(4, h * 0.027, 0) + ring(4, h * 0.015, h * 0.49)
+        m.face(
+            trunk,
+            "#82654c",
+            [(j, j + 4, i + 4) for i, j in enumerate([3, 0, 1, 2])]
+            + [(j, i + 4, i) for i, j in enumerate([3, 0, 1, 2])],
+        )
+        low = 0.21 if species == "willow" else 0.34
+        taper = 0.55 if species == "conifer" else 1
+        pts = (
+            ring(6, r * (0.99 if species in ("conifer", "willow") else 0.77), low * h)
+            + ring(6, r * taper, 0.61 * h, 0.34)
+            + ring(6, r * 0.62 * taper, 0.875 * h, 0.16)
+            + [(x, 0.157 * h, z), (x, h, z)]
+        )
+        idx = []
+        for i in range(6):
+            j = (i - 1) % 6
+            idx.extend(
+                [
+                    (j, i, 18),
+                    (j, j + 6, i + 6),
+                    (j, i + 6, i),
+                    (j + 6, j + 12, i + 12),
+                    (j + 6, i + 12, i + 6),
+                    (j + 12, 19, i + 12),
+                ]
+            )
+        m.face(pts, tone, idx)
+        m.col[-20:] = [
+            shade(tone, f) for f in [0.61] * 6 + [0.91] * 6 + [1.10] * 6 + [0.43, 1.17]
+        ]
 
     def export(self, path):
         self._terrain()
@@ -609,13 +755,23 @@ class Campus:
                 "metresPerPixel": self.s,
                 "mapOrigin": self.origin,
                 "treeCount": self.planted,
+                "canopies": dict(self.canopies),
+                "shrubs": len(self.shrubs),
+                "paintedCrossings": self.crosswalks,
+                "roadPaths": sum(
+                    k in ("road", "avenue", "path", "bridge", "track")
+                    for _, w, k in self.lines
+                ),
                 "buildingParts": len(self.blocks),
             },
             "materials": [
                 {
                     "name": "Architectural model",
                     "doubleSided": True,
-                    "pbrMetallicRoughness": {"roughnessFactor": 0.84, "metallicFactor": 0},
+                    "pbrMetallicRoughness": {
+                        "roughnessFactor": 0.84,
+                        "metallicFactor": 0,
+                    },
                 }
             ],
             "bufferViews": [],
@@ -626,9 +782,13 @@ class Campus:
         def array(data, component, kind, target, position=False):
             idx = len(gltf["bufferViews"])
             gltf["bufferViews"].append(
-                dict(buffer=0, byteOffset=len(buf), byteLength=data.nbytes, target=target)
+                dict(
+                    buffer=0, byteOffset=len(buf), byteLength=data.nbytes, target=target
+                )
             )
-            a = dict(bufferView=idx, componentType=component, count=len(data), type=kind)
+            a = dict(
+                bufferView=idx, componentType=component, count=len(data), type=kind
+            )
             if position:
                 a.update(min=data.min(axis=0).tolist(), max=data.max(axis=0).tolist())
             if component == 5121:
@@ -650,7 +810,10 @@ class Campus:
                 "COLOR_0": array(c, 5121, "VEC4", 34962),
             }
             primitive = dict(
-                attributes=attributes, indices=array(t, 5125, "SCALAR", 34963), material=0, mode=4
+                attributes=attributes,
+                indices=array(t, 5125, "SCALAR", 34963),
+                material=0,
+                mode=4,
             )
             idx = len(gltf["nodes"])
             gltf["meshes"].append(dict(name=name, primitives=[primitive]))
@@ -661,7 +824,11 @@ class Campus:
         js = json.dumps(gltf, ensure_ascii=False, separators=(",", ":")).encode("utf8")
         js += b" " * (-len(js) % 4)
         with open(path, "wb") as f:
-            f.write(struct.pack("<4sIIII", b"glTF", 2, 28 + len(js) + len(buf), len(js), 0x4E4F534A))
+            f.write(
+                struct.pack(
+                    "<4sIIII", b"glTF", 2, 28 + len(js) + len(buf), len(js), 0x4E4F534A
+                )
+            )
             f.write(js)
             f.write(struct.pack("<II", len(buf), 0x004E4942))
             f.write(buf)

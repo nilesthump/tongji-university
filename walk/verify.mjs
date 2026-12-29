@@ -9,10 +9,31 @@ for(const campus of ['siping','jiading']){
   const w=new World(JSON.parse(readFileSync(new URL(campus+'.json',import.meta.url))),campus);
   const stats={places:w.places.length,rooms:0,seats:0,flights:0};
   assert.equal(w.schools.length,campus==='siping'?2:10);
-  assert.equal(w.places.filter(p=>p.group==='校园地标').length,18);
+  assert.equal(w.places.filter(p=>p.group==='校园地标').length,w.data.landmarks.length);
+  assert(w.entry>=0&&w.places.length>=45);
+  assert(w.start('room')&&w.state().floor===1);
+  assert(w.start(null)&&w.state().floor===0);
+  if(campus==='siping'){
+    // From outside the gate to the monument, along the exact centreline.
+    assert(w.x>343&&Math.abs(w.z+240.49)<1);
+    for(let x=w.x;x>218;x-=.15)assert(w.move(x,-240.49),'Gate axis blocked at '+x);
+    assert(w.start('axis')&&w.x>206&&w.x<235);
+    assert(!w.clear(206.682,-239.61));
+    assert(w.start('cherry')&&w.state().location.includes('樱花'));
+    assert(w.data.trees.filter(t=>t[3]==='cherry').length>0);
+  }
   for(const [i,p] of w.places.entries()){
     assert(w.jump(i));
     assert.notEqual(w.height(p.x,p.z,p.y),null,p.name);
+  }
+  assert.equal(w.places.filter(p=>p.group.startsWith('运动场')).length,w.data.courts.length);
+  for(const b of w.data.courts){
+    const angle=b.angle*Math.PI/180;
+    if(b.kind==='basketball'){
+      const u=.45*b.w+.76;
+      assert(!w.clear(b.x+u*Math.cos(angle),b.z+u*Math.sin(angle)));
+    }
+    if(b.kind==='tennis'||b.kind==='volleyball')assert(!w.clear(b.x,b.z));
   }
   for(const s of w.schools){
     const moveTo=(x,z)=>{
@@ -80,15 +101,25 @@ for(const campus of ['siping','jiading']){
     }
   }
   assert(w.data.water.some(ring=>ring.some(([x,z])=>!w.clear(x,z))));
-  for(const bridge of w.data.walkable){
-    const x=bridge.reduce((r,p)=>r+p[0],0)/bridge.length;
-    const z=bridge.reduce((r,p)=>r+p[1],0)/bridge.length;
-    if(pointIn(bridge,x,z)&&w.clear(x,z)){
-      assert.notEqual(w.height(x,z),null);
-      stats.crossing=true;break;
+  // Sample the centreline with the full player radius. A vertex-average
+  // centroid of the clipped span can lie on a rail or even in the lake.
+  stats.spans=0;
+  for(const {points,kind} of w.data.roads){
+    if(kind!=='bridge')continue;
+    for(let i=1;i<points.length;i++){
+      const [x,z]=points[i-1],[u,v]=points[i];
+      const count=Math.ceil(Math.hypot(u-x,v-z)/.25);
+      let n=0,over=0;
+      for(let j=0;j<=count;j++){
+        const a=x+(u-x)*j/count,b=z+(v-z)*j/count;
+        if(!w.data.water.some(ring=>pointIn(ring,a,b)))continue;
+        over++;
+        if(w.height(a,b)!==null)n++;
+      }
+      if(over>0&&n===over)stats.spans++;
     }
   }
-  if(w.data.walkable.length)assert(stats.crossing);
+  if(w.data.walkable.length)assert(stats.spans>0);
   assert.equal(w.height(-1e4,1e4),null);
   console.log(campus,stats);
 }

@@ -5,11 +5,12 @@ import {CampusScene} from './scene.js';
 import {createUI} from './ui.js';
 
 const campus=location.hash==='#jiading'?'jiading':'siping';
+const initial=new URLSearchParams(location.search).get('start');
 let zoom=1,world,dirty=true,stopped=false;
 const ui=createUI({campus,
   onZoom:value=>{zoom=value;dirty=true},
   onJump:p=>{world?.jump(p);dirty=true},
-  onReset:()=>{world?.jump(0);dirty=true},
+  onReset:()=>{world?.start(initial);dirty=true},
   onSeat:()=>{world?.seat();dirty=true}
 });
 const {canvas}=ui;
@@ -23,12 +24,13 @@ async function start(){
   ui.progress('正在读取校园模型和步行路线…');
   const gl=canvas.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'});
   const [data,glb]=await Promise.all([
-    fetchAsset('./walk/'+campus+'.json','json'),
-    fetchAsset('./models/'+campus+'.glb','arrayBuffer'),
+    fetchAsset('./walk/'+campus+'.json?v=grounds1','json'),
+    fetchAsset('./models/'+campus+'.glb?v=grounds1','arrayBuffer'),
     loadSurfaces(url=>fetchAsset(url,'arrayBuffer'),raw=>createImageBitmap(new Blob([raw],{type:'image/jpeg'}),
       {colorSpaceConversion:'none'}),!!gl).catch(e=>console.warn('Using procedural finishes',e))
   ]);
   world=new World(data,campus);
+  world.start(initial);
   let renderer;
   if(gl){
     renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true});
@@ -44,7 +46,7 @@ async function start(){
     const {SoftwareRenderer}=await import('./software.js');
     renderer=new SoftwareRenderer(canvas);
   }
-  ui.progress('正在布置教学楼和教室…');
+  ui.progress('正在加载建筑立面、路网和树木…');
   await new Promise(resolve=>requestAnimationFrame(resolve));
   const view=new CampusScene(world,glb,!gl);
   let w,h,shown=false,sharpenAt=Infinity;
