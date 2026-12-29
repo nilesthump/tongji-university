@@ -1,5 +1,7 @@
 # 同济大学 · 校园三维模型
 
+[在线浏览四平路校区](https://nilesthump.github.io/tongji-university/#siping)　·　[在线浏览嘉定校区](https://nilesthump.github.io/tongji-university/#jiading)　·　[高校目录](https://nilesthump.github.io/universities/)
+
 四平路和嘉定各有一份可独立打开的 GLB。两份模型根据校园总平面图手工定位，用航拍和建筑资料调整楼群、屋顶与立面。每个校区可定位 18 个地标。
 
 | 校区 | 下载 GLB | 航拍与总平面图 | 建筑组成体 | 三角面 |
@@ -27,8 +29,8 @@
 
 ## 打开与浏览
 
-- **直接打开**　[下载整个学校项目](https://github.com/nilesthump/tongji-university/archive/refs/heads/main.zip)并解压，在浏览器中打开 `viewer.html`。选择校区后点击「打开本地 GLB」，选择 `models` 下的同名模型。桌面浏览器支持 WebGL 2 时可进入三维视图。
-- **本地服务**　在仓库根目录运行 `python -m http.server 8000 --bind 127.0.0.1`，打开 [四平路](http://127.0.0.1:8000/viewer.html#siping) 或 [嘉定](http://127.0.0.1:8000/viewer.html#jiading)。切换校区时自动读取模型。
+- **直接打开**　[下载整个学校项目](https://github.com/nilesthump/tongji-university/archive/refs/heads/main.zip)并解压，在浏览器中打开 `index.html`。选择校区后点击「打开本地 GLB」，选择 `models` 下的同名模型。桌面浏览器支持 WebGL 2 时可进入三维视图。
+- **本地服务**　在仓库根目录运行 `python -m http.server 8000 --bind 127.0.0.1`，打开 [四平路](http://127.0.0.1:8000/index.html#siping) 或 [嘉定](http://127.0.0.1:8000/index.html#jiading)。切换校区时自动读取模型。
 - **Blender**　在「文件 → 导入 → glTF 2.0」中选择 GLB，切换到材质预览。楼群按中文名称分组，部分配套建筑共用一个节点。材质使用顶点色，不依赖外部贴图。
 - **手机**　可在支持 WebGL 2 的浏览器里使用单文件版。单指拖动旋转，双指缩放或平移。无法启用三维视图时可切换全景和近景渲染图。
 

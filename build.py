@@ -20,7 +20,7 @@ def export(name):
 
 
 def bundle(path):
-    html = (ROOT / "viewer.html").read_text(encoding="utf-8")
+    html = (ROOT / "index.html").read_text(encoding="utf-8")
     for name in NAMES:
         token = "__" + name.upper() + "_BASE64__"
         assert html.count(token) == 1

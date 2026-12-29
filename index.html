@@ -1,0 +1,779 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f7f9f6">
+<title>同济大学 · 校园三维图集</title>
+<meta name="description" content="在线查看同济大学四平路、嘉定校区的三维校园模型，定位图书馆、教学楼与体育场，切换图层并下载 GLB。">
+<meta property="og:image" content="https://nilesthump.github.io/tongji-university/previews/siping-detail.jpg">
+<style>
+:root{--ink:#193a3a;--muted:#526d69;--teal:#106861;--line:#254b4530;--paper:#fcfdfaf5;--shadow:0 3px 6px #34484008,0 6px 20px #26383412;--edge:clamp(20px,3vw,52px);font:14px/1.5 "PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;color:var(--ink);background:#f5f7f3}
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0;overflow:hidden}
+body{display:flex;flex-direction:column;-webkit-user-select:none;user-select:none}
+button,a{font:inherit;font-weight:500;color:inherit;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button{border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;border-radius:8px;padding:0 13px;height:40px;background:none;white-space:nowrap;transition:background .16s,color .16s}
+button:focus-visible,canvas:focus-visible{outline:2px solid #15978e;outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+@media(hover:hover){button:not(:disabled):hover{background:#e0ece7;color:var(--teal)}}
+button[aria-pressed=true]{background:#d9ebe3;color:var(--teal)}
+svg{width:19px;height:19px;display:block;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.7;flex-shrink:0}
+header{position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;background:#fbfcf9;border-bottom:1px solid var(--line);padding:0 var(--edge);height:74px;flex-shrink:0}
+.brand{display:flex;align-items:center;gap:12px}
+.brand svg{width:38px;height:38px;stroke:none}
+.brand b,h1{font-family:"Songti SC","STSong","Noto Serif CJK SC",serif}
+.brand b{font-size:21px;letter-spacing:2px}
+.brand span{border-left:1px solid var(--line);padding-left:14px;color:var(--muted);letter-spacing:.1em;font-size:13px}
+nav{display:flex;align-items:center;position:absolute;left:50%;transform:translateX(-50%);padding:4px;border-radius:12px;background:#edf1ec;gap:2px}
+nav button{width:116px;height:36px;color:var(--muted)}
+nav button[aria-pressed=true],nav button[aria-pressed=true]:hover,#fly{background:var(--teal);color:white;box-shadow:0 3px 7px #16534b16}
+#save{border:1px solid var(--line);background:#fff;height:38px}
+#save:hover{border-color:var(--teal);color:var(--teal)}
+main{position:relative;flex:1;min-height:0;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 44% 46%,#f9f9f2 0,#edf1eb 55%,#dfe8e5 105%)}
+canvas,#pins{position:absolute;inset:0;width:100%;height:100%}
+canvas{cursor:grab;touch-action:none}
+canvas:active{cursor:grabbing}
+#pins{pointer-events:none;overflow:hidden;z-index:1}
+.pin{position:absolute;top:0;left:0;pointer-events:auto;height:27px;background:var(--paper);box-shadow:0 2px 6px #13251f28;padding:0 9px;gap:5px;font-size:12px;border-radius:6px;max-width:76vw}
+.pin:before{content:"";position:absolute;top:100%;left:50%;width:1px;height:15px;background:#204242a8}
+.pin:after{content:"";position:absolute;top:calc(100% + 13px);left:calc(50% - 3.5px);width:6px;height:6px;background:var(--teal);border:1px solid white;border-radius:50%}
+.pin.selected,.pin.selected:hover{background:var(--teal);color:white;z-index:2}
+.pin svg{width:14px;height:14px}
+#heading,#options,#tools,#scale,#hints,#compass{position:absolute;z-index:2}
+#heading{top:var(--edge);left:var(--edge);pointer-events:none;text-shadow:0 0 8px #f6faf4,0 0 16px #f6faf4}
+#heading button,#heading .panel{pointer-events:auto;text-shadow:none}
+.kicker{display:flex;gap:10px;align-items:center;color:var(--teal);font:600 11px/1.5 system-ui,sans-serif;letter-spacing:.15em}
+#no:after{content:"";width:26px;height:1px;display:inline-block;vertical-align:middle;background:currentColor;margin-left:10px}
+h1{font-size:clamp(28px,2.75vw,44px);line-height:1.35;letter-spacing:.08em;margin:5px 0 17px}
+#fly{font-size:13px;height:37px;padding:0 12px}
+#fly:hover,#fly[aria-expanded=true]{background:#0b514c}
+#fly svg{width:17px}
+#fly svg:last-child{margin-left:6px;width:15px}
+.strip,.panel,#compass{background:var(--paper);border:1px solid #2e544719;box-shadow:var(--shadow);border-radius:12px;padding:4px}
+#options{top:var(--edge);right:var(--edge);display:flex;gap:2px}
+#options button{font-size:13px;height:35px;padding:0 11px;gap:6px}
+.panel{position:absolute;padding:7px;z-index:5;min-width:210px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.panel button{height:37px;justify-content:flex-start;width:100%;padding:0 11px;gap:14px;font-size:13px}
+.panel small{font:11px ui-monospace,monospace;color:var(--muted)}
+.panel button[aria-pressed=true]{background:#e3f0eb}
+#places{top:100%;left:0;margin-top:9px;min-width:238px;max-width:min(82vw,410px);max-height:min(400px,100dvh - 260px)}
+#layers{right:0;top:calc(100% + 8px);max-height:calc(100dvh - 192px)}
+#layers button{justify-content:space-between}
+#layers svg{opacity:0}
+#layers button[aria-pressed=true] svg{opacity:1}
+#layers button[aria-pressed=true]{background:transparent}
+#layers button:hover{background:#edf2ed}
+#options:has(.panel:not([hidden])),#heading:has(.panel:not([hidden])){z-index:6}
+#compass{top:calc(var(--edge) + 64px);right:var(--edge);height:49px;width:49px;border-radius:50%;padding:0}
+#compass svg{width:42px;height:42px;stroke:none}
+#tools{right:var(--edge);bottom:var(--edge)}
+#tools button{width:39px;height:39px;padding:0}
+hr{margin:4px;border:0;border-top:1px solid var(--line)}
+#scale{bottom:var(--edge);left:var(--edge);display:flex;gap:16px;align-items:end;font-size:11px;color:var(--muted);pointer-events:none;text-shadow:0 0 5px #fff,0 0 10px #fff}
+#rule{font:500 11px/1.5 system-ui;text-align:center;color:var(--ink);min-width:35px;white-space:nowrap}
+#rule:after{content:"";display:block;border:1.5px solid currentColor;border-top:0;height:5px}
+#hints{left:50%;bottom:var(--edge);transform:translateX(-50%);font-size:12px;color:var(--muted);white-space:nowrap;pointer-events:none;text-shadow:0 0 5px #fff,0 0 10px #fff}
+.touch{display:none}
+@media(pointer:coarse){.mouse{display:none}.touch{display:inline}}
+#notice{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#fffffff2;box-shadow:var(--shadow);padding:20px 28px;border-radius:12px;z-index:8;max-width:90vw;width:max-content;line-height:1.8;text-align:center}
+#notice:not(.error):before{display:inline-block;content:"";vertical-align:middle;border:2px solid #bed9ce;border-top-color:var(--teal);border-radius:50%;width:14px;height:14px;animation:turn .75s linear infinite;margin-right:12px}
+@keyframes turn{to{transform:rotate(360deg)}}
+[hidden]{display:none!important}
+@media(max-width:970px){.brand span{display:none}#hints{left:auto;right:calc(var(--edge) + 67px);transform:none}#options button{font-size:12px}}
+@media(max-width:700px),(max-height:540px){
+:root{--edge:15px}
+header{height:58px}
+.brand{gap:5px}.brand b{font-size:16px;letter-spacing:.02em}.brand svg{height:28px;width:28px}
+#save{height:36px;width:36px;padding:0}#save span{display:none}
+nav{padding:3px;left:56%}nav button{width:auto;height:32px;padding:0 12px;font-size:13px}
+h1{font-size:26px;margin:4px 0 10px}.kicker{font-size:9px;letter-spacing:.09em;gap:6px}#no:after{width:15px;margin-left:6px}
+#fly{height:33px;font-size:12px;padding:0 9px;gap:5px}
+#options{top:auto;bottom:var(--edge);left:var(--edge);right:auto}
+#options button{padding:0 9px;gap:4px}
+#layers{top:auto;bottom:calc(100% + 8px);left:0;right:auto}
+#places{max-height:calc(100dvh - 248px);margin-top:5px}
+#tools button{width:35px;height:36px}
+#compass{top:var(--edge);height:45px;width:45px}
+#scale{bottom:calc(var(--edge) + 60px);font-size:10px;gap:10px}
+#hints{display:none}.pin{font-size:11px}
+}
+@media(max-height:540px){
+header{height:48px}.brand b{font-size:15px}
+#heading{top:12px}.kicker{display:none}h1{margin-top:0;font-size:20px}
+#tools{display:flex;flex-direction:row-reverse}hr{border-left:1px solid var(--line);border-top:0}
+#places{max-height:calc(100dvh - 187px)}#layers{max-height:calc(100dvh - 136px)}
+#scale{display:none}#options button{padding:0 8px}#options span{display:none}
+}
+@media(max-width:390px){:root{--edge:11px}.brand b{font-size:14px}.brand svg{width:24px}nav button{padding:0 9px;font-size:12px}nav{left:57%}#options button{padding:0 7px}#options span{font-size:11px}}
+@media(max-width:342px){.brand b{display:none}nav{left:50%}}
+#still{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;overflow:auto;gap:12px;padding:12px 12px 20px;background:#f3f5f2}
+#still img{min-height:0;width:100%;flex:1;object-fit:contain;border-radius:8px}
+#stillBar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;color:var(--muted);text-align:center;font-size:13px}
+#stillBar button{background:var(--teal);color:white;height:34px}
+body.still main > :not(#still){display:none!important}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true">
+<defs>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></symbol>
+<symbol id="i-save" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.75"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><path d="M2 7l10-5L22 7l-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12l6 6L20 6"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M4 12h16"/></symbol>
+<symbol id="i-top" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M11 3v18m0-10h10"/></symbol>
+<symbol id="i-cube" viewBox="0 0 24 24"><path d="M3 7l9-5 9 5v10l-9 5-9-5Zm0 0 9 5 9-5m-9 5v10"/></symbol>
+<symbol id="i-fit" viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5M8 20H3v-5"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+</defs>
+</svg>
+<header>
+<div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><path fill="#14675f" d="M20 1 39 11 20 21 1 11Z"/><path fill="#649a91" d="M1 14 18.5 23.1V39l-7-3.7v-9L1 20.7Z"/><path fill="#154542" d="M39 14 21.5 23.1V39l7-3.7v-9L39 20.7Z"/><path stroke="#fff" stroke-width="1.5" d="M12 10l9 4.8m-5-2.7 10-5.2"/></svg><b>同济大学</b><span>校园三维图集</span></div>
+<nav aria-label="切换校区"><button data-campus="siping" aria-pressed="true">四平路校区</button><button data-campus="jiading" aria-pressed="false">嘉定校区</button></nav>
+<button id="save" title="下载当前校区的 GLB 模型" aria-label="下载当前校区的 GLB 模型" disabled><svg><use href="#i-save"/></svg><span>下载 GLB</span></button>
+</header>
+<main>
+<div id="still" hidden>
+  <img id="poster" alt="">
+  <div id="stillBar"><span id="reason"></span><button id="swap">查看近景</button><button id="openModel">打开本地 GLB</button></div>
+  <input id="localGLB" type="file" accept=".glb" hidden>
+</div>
+<canvas id="view" tabindex="0" aria-label="校园三维模型。拖动旋转，右键拖动平移，滚轮缩放。方向键旋转，加减键缩放，Home 键复位。"></canvas>
+<div id="pins"></div>
+<div id="heading">
+<div class="kicker"><span id="no">01</span><span id="en">SIPING ROAD CAMPUS</span></div>
+<h1>四平路校区</h1>
+<button id="fly" aria-controls="places" aria-expanded="false" disabled><svg><use href="#i-pin"/></svg>定位地标<svg><use href="#i-down"/></svg></button>
+<div id="places" class="panel" hidden></div>
+</div>
+<div id="options" class="strip">
+<button id="labels" aria-pressed="false" title="显示或隐藏地标名称"><svg><use href="#i-pin"/></svg><span>标注</span></button>
+<button id="shadows" aria-pressed="true" title="开关光照阴影"><svg><use href="#i-sun"/></svg><span>阴影</span></button>
+<button id="layerToggle" aria-controls="layers" aria-expanded="false" title="显示或隐藏各类地物"><svg><use href="#i-layers"/></svg><span>图层</span></button>
+<div id="layers" class="panel" hidden></div>
+</div>
+<button id="compass" title="朝向正北" aria-label="朝向正北"><svg id="needle" viewBox="0 0 44 44"><text x="22" y="9.2" text-anchor="middle" fill="#204740" font-size="9" font-weight="bold">N</text><path fill="#c55238" d="M22 11 27 26 22 23 17 26Z"/><path fill="#69817c" d="M22 37 27 26 22 23 17 26Z"/></svg></button>
+<div id="tools" class="strip">
+<button id="fit" title="全景复位（Home）" aria-label="全景复位"><svg><use href="#i-fit"/></svg></button>
+<button id="top" title="切换俯视" aria-label="切换俯视" aria-pressed="false"><svg><use href="#i-top"/></svg></button>
+<hr>
+<button id="plus" title="放大（+）" aria-label="放大"><svg><use href="#i-plus"/></svg></button>
+<button id="minus" title="缩小（−）" aria-label="缩小"><svg><use href="#i-minus"/></svg></button>
+</div>
+<div id="scale"><span id="rule"></span><span>示意模型 · 比例近似</span></div>
+<div id="hints"><span class="mouse">拖动旋转　·　右键平移　·　滚轮缩放</span><span class="touch">单指旋转　·　双指平移或缩放</span></div>
+<div id="notice" role="status">正在载入校园模型</div>
+</main>
+<script>
+'use strict';
+const embedded={siping:'__SIPING_BASE64__',jiading:'__JIADING_BASE64__'};
+const campuses={siping:['四平路校区','SIPING ROAD CAMPUS','01'],jiading:['嘉定校区','JIADING CAMPUS','02']};
+const layerNames={buildings:'建筑',detail:'路面标线',trees:'树木',roads:'道路与铺装',sports:'运动场',water:'水系',ground:'地面'};
+const $=id=>document.getElementById(id), canvas=$('view'), rad=Math.PI/180, clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+const icon=id=>'<svg><use href="#i-'+id+'"/></svg>';
+const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,premultipliedAlpha:false});
+const setPressed=(id,value)=>$(id).setAttribute('aria-pressed',String(value));
+const failure=message=>{$('notice').hidden=false;$('notice').classList.add('error');$('notice').textContent=message};
+let model,requested=0,selected=-1,labels=false,shadows=true,shadowDirty=true,sceneProgram,depthProgram,sunMap,heightMap,receiver;
+let width=1,height=1,frame=0,tween,cam,overview=true,plan=false,hidden=new Set(),pinList=[],places=[];
+const pointers=new Map();
+
+async function fetchModel(id){
+  const encoded=embedded[id];
+  if(encoded.startsWith('__')){
+    if(location.protocol==='file:') throw Error('请在项目根目录运行 python -m http.server 8000，再访问 http://localhost:8000/。也可以直接打开已打包的离线版。');
+    const result=await fetch('models/'+id+'.glb');
+    if(!result.ok) throw Error('无法读取模型文件，请检查 models 目录。');
+    return result.arrayBuffer();
+  }
+  let raw;
+  if(Uint8Array.fromBase64) raw=Uint8Array.fromBase64(encoded);
+  else{
+    const str=atob(encoded);
+    raw=new Uint8Array(str.length);
+    for(let i=0;i<raw.length;i++) raw[i]=str.charCodeAt(i);
+  }
+  if(raw[0]===31 && raw[1]===139){
+    if(!window.DecompressionStream) throw Error('请使用支持 gzip 解压的新版本浏览器打开离线版。');
+    return new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  }
+  return raw.buffer;
+}
+
+// The generator emits one world-space scene. Mesh data stays in its original GLB buffers.
+function upload(target,data){
+  const b=gl.createBuffer();gl.bindBuffer(target,b);gl.bufferData(target,data,gl.STATIC_DRAW);return b;
+}
+function parse(id,bytes){
+  const header=new DataView(bytes), jsonSize=header.getUint32(12,true);
+  if(header.getUint32(0,true)!==0x46546c67 || header.getUint32(4,true)!==2) throw Error('无法识别 GLB 模型。');
+  const doc=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,20,jsonSize))), binaryStart=28+jsonSize;
+  const buffers=new Map(),calls=[],low=[Infinity,Infinity,Infinity],high=low.map(n=>-n),samples=[];
+  function accessor(index,target){
+    const a=doc.accessors[index],v=doc.bufferViews[a.bufferView],base=binaryStart+(v.byteOffset||0);
+    if(!buffers.has(a.bufferView)) buffers.set(a.bufferView,upload(target,new Uint8Array(bytes,base,v.byteLength)));
+    gl.bindBuffer(target,buffers.get(a.bufferView));
+    return {...a,offset:a.byteOffset||0,base,stride:v.byteStride||0};
+  }
+  for(const node of doc.nodes){
+    if(node.mesh==null) continue;
+    const layer=node.extras?.layer||'detail';
+    for(const p of doc.meshes[node.mesh].primitives){
+      const vao=gl.createVertexArray();gl.bindVertexArray(vao);
+      for(const [slot,semantic] of ['POSITION','NORMAL','COLOR_0'].entries()){
+        const a=accessor(p.attributes[semantic],gl.ARRAY_BUFFER);
+        gl.enableVertexAttribArray(slot);
+        gl.vertexAttribPointer(slot,a.type==='VEC4'?4:3,a.componentType,!!a.normalized,a.stride,a.offset);
+        if(slot===0){
+          const step=(a.stride||12)/4,arr=new Float32Array(bytes,a.base+a.offset,(a.count-1)*step+3);
+          const skip=Math.max(1,Math.floor(a.count/(layer==='ground'?6000:540)));
+          for(let j=0;j<3;j++){
+            low[j]=Math.min(low[j],a.min[j]);high[j]=Math.max(high[j],a.max[j]);
+          }
+          for(let i=0;i<a.count;i+=skip) samples.push(arr[i*step],arr[i*step+1],arr[i*step+2]);
+        }
+      }
+      const a=accessor(p.indices,gl.ELEMENT_ARRAY_BUFFER);
+      calls.push({vao,count:a.count,type:a.componentType,offset:a.offset,layer});
+    }
+  }
+  gl.bindVertexArray(null);
+  const center=low.map((n,i)=>(n+high[i])/2),size=high.map((n,i)=>n-low[i]),diam=Math.hypot(...size);
+  return {id,bytes,buffers,calls,low,high,size,center,diam,samples,landmarks:doc.extras?.landmarks||[],north:(doc.extras?.north||0)*rad};
+}
+function release(m){
+  if(!m) return;
+  for(const {vao} of m.calls) gl.deleteVertexArray(vao);
+  for(const b of m.buffers.values())gl.deleteBuffer(b);
+}
+
+// Orthographic projection, yaw about +Y, elevation above the XZ plane.
+const eye=(yaw,pitch)=>[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)];
+function projectMatrix({x,y,z,yaw,pitch,span},aspect,depth){
+  const c=Math.cos(yaw),s=Math.sin(yaw),u=Math.sin(pitch),v=Math.cos(pitch);
+  const sx=2/(span*aspect),sy=2/span,sz=-1/depth;
+  return new Float32Array([
+    c*sx,-s*u*sy, s*v*sz,0,
+    0,       v*sy,   u*sz,0,
+    -s*sx,-c*u*sy,c*v*sz,0,
+    -(c*x-s*z)*sx,((s*x+c*z)*u-v*y)*sy,-((s*x+c*z)*v+u*y)*sz,1
+  ]);
+}
+function program(vs,fs){
+  const p=gl.createProgram();
+  for(const [kind,src] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){
+    const shader=gl.createShader(kind);
+    gl.shaderSource(shader,'#version 300 es\nprecision highp float;\n'+src);
+    gl.compileShader(shader);
+    if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader));
+    gl.attachShader(p,shader);gl.deleteShader(shader);
+  }
+  gl.linkProgram(p);
+  if(!gl.getProgramParameter(p,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p));
+  const result={program:p};
+  for(let i=0;i<gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i++){
+    const key=gl.getActiveUniform(p,i).name;
+    result[key]=gl.getUniformLocation(p,key);
+  }
+  return result;
+}
+function depthTarget(size,compare){
+  const texture=gl.createTexture(),fbo=gl.createFramebuffer();
+  gl.bindTexture(gl.TEXTURE_2D,texture);
+  gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,size,size);
+  for(const param of [gl.TEXTURE_MAG_FILTER,gl.TEXTURE_MIN_FILTER])
+    gl.texParameteri(gl.TEXTURE_2D,param,compare ? gl.LINEAR : gl.NEAREST);
+  for(const param of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])
+    gl.texParameteri(gl.TEXTURE_2D,param,gl.CLAMP_TO_EDGE);
+  if(compare) gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,texture,0);
+  gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
+  const valid=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  return {size,texture,fbo,valid};
+}
+function initRenderer(){
+  if(!gl) throw Error('请在支持 WebGL 2 的浏览器中启用硬件加速并重新加载。');
+  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
+  depthProgram=program(`
+    layout(location=0) in vec3 pos;
+    uniform mat4 vp;
+    void main(){gl_Position=vp*vec4(pos,1.);}
+  `,`void main(){}`);
+  sceneProgram=program(`
+    layout(location=0) in vec3 pos;
+    layout(location=1) in vec3 normal;
+    layout(location=2) in vec4 color;
+    uniform mat4 vp;
+    uniform bool base;
+    uniform vec4 floorPlane;
+    out vec3 world,albedo,norm;
+    void main(){
+      world=base ? floorPlane.xyz+pos*floorPlane.w : pos;
+      albedo=color.rgb;
+      norm=normal;
+      gl_Position=vp*vec4(world,1.);
+    }
+  `,`
+    uniform mat4 lightVP,topVP;
+    uniform highp sampler2DShadow shadowMap;
+    uniform highp sampler2D roofMap;
+    uniform vec3 sun;
+    uniform bool shadowEnabled,base,fast;
+    uniform float bound,texel;
+    in vec3 world,albedo,norm;
+    out vec4 frag;
+    // 2x2 hardware comparisons at each tap. The detached base uses a wider penumbra.
+    float sunlight(vec3 pos,float radius){
+      vec3 uv=(lightVP*vec4(pos,1.)).xyz*.5+.5;
+      if(any(lessThan(uv,vec3(0.)))||any(greaterThan(uv,vec3(1.))))return 1.;
+      if(fast)return texture(shadowMap,uv);
+      float total=0.;
+      for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
+        vec2 axis=vec2(float(i),float(j));
+        total+=texture(shadowMap,uv+vec3(mat2(.932,.362,-.362,.932)*axis*radius*texel,0.));
+      }
+      return total/9.;
+    }
+    // Approximate contact shading by sampling elevations around each surface.
+    float contact(vec3 pos,vec3 n){
+      vec3 uv=(topVP*vec4(pos,1.)).xyz*.5+.5;
+      vec2 dir=vec2(1.,0.);
+      float sum=0.;
+      for(int i=0;i<10;i++){
+        float distance=1.1+float(i)*.64;
+        vec2 delta=dir*distance;
+        float h=(uv.z-texture(roofMap,uv.xy+delta/bound).r)*bound;
+        sum+=smoothstep(.45,2.+distance*.55,h)*clamp(.84+dot(n.xz,vec2(dir.x,-dir.y)),0.,1.);
+        dir=mat2(-.737369,.675490,-.675490,-.737369)*dir;
+      }
+      return 1.-.042*sum;
+    }
+    vec3 toSRGB(vec3 rgb){
+      return mix(12.92*rgb,1.055*pow(rgb,vec3(1./2.4))-.055,step(vec3(.0031308),rgb));
+    }
+    void main(){
+      if(base){
+        float shade=1.-sunlight(world,4.);
+        frag=vec4(.12,.21,.20,shade*.20);return;
+      }
+      vec3 n=normalize(norm);
+      float lambert=max(0.,dot(n,sun));
+      vec3 ambient=mix(vec3(.39,.43,.47),vec3(.66,.70,.75),.5+.5*n.y);
+      float visibility=1.;
+      if(shadowEnabled){
+        if(lambert>.0) visibility=sunlight(world+n*bound*texel*.65,.88);
+        if(!fast) ambient*=contact(world+n*.65,n);
+      }
+      vec3 direct=vec3(.55,.49,.39)*lambert*visibility;
+      vec3 linear=albedo*(ambient+direct)+vec3(.004,.005,.005);
+      frag=vec4(toSRGB(clamp(linear,0.,1.)),1.);
+    }
+  `);
+  const resolution=Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE),matchMedia('(pointer:coarse)').matches ? 2048 : 3072);
+  sunMap=depthTarget(resolution,true);heightMap=depthTarget(Math.min(resolution,2048),false);
+  if(!sunMap.valid||!heightMap.valid){
+    shadows=false;$('shadows').disabled=true;setPressed('shadows',false);
+  }
+  receiver=gl.createVertexArray();gl.bindVertexArray(receiver);
+  upload(gl.ARRAY_BUFFER,new Float32Array([-1,0,-1,-1,0,1,1,0,-1,1,0,1]));
+  gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);gl.enableVertexAttribArray(0);
+  gl.bindVertexArray(null);
+}
+function drawMeshes(){
+  for(const call of model.calls){
+    if(hidden.has(call.layer)||(call.layer==='detail'&&hidden.has('roads')))continue;
+    gl.bindVertexArray(call.vao);
+    gl.drawElements(gl.TRIANGLES,call.count,call.type,call.offset);
+  }
+  gl.bindVertexArray(null);
+}
+// Both depth maps are independent of the camera and are regenerated only on layer changes.
+function renderDepth(target,yaw,pitch){
+  const [x,y,z]=model.center,bound=model.diam*1.04;
+  target.matrix=projectMatrix({x,y,z,yaw,pitch,span:bound},1,bound/2);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,target.fbo);
+  gl.viewport(0,0,target.size,target.size);gl.clear(gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(depthProgram.program);
+  gl.uniformMatrix4fv(depthProgram.vp,false,target.matrix);
+  if(target===sunMap){gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.25,2);}
+  drawMeshes();
+  gl.disable(gl.POLYGON_OFFSET_FILL);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+}
+function render(fast=false){
+  if(!model||!cam||gl.isContextLost())return;
+  const dpr=Math.min(devicePixelRatio||1,2.1,Math.sqrt(5100000/(width*height)));
+  const w=Math.round(width*dpr),h=Math.round(height*dpr);
+  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+  const vp=projectMatrix(cam,width/height,model.diam*2.5);
+  const sunYaw=model.lightYaw,sunPitch=.91;
+  if(shadowDirty&&shadows){
+    renderDepth(sunMap,sunYaw,sunPitch);renderDepth(heightMap,0,Math.PI/2);
+    shadowDirty=false;
+  }
+  gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  const p=sceneProgram;gl.useProgram(p.program);
+  gl.uniformMatrix4fv(p.vp,false,vp);
+  gl.uniform1i(p.shadowEnabled,shadows);gl.uniform1i(p.fast,fast);
+  gl.uniform3fv(p.sun,eye(sunYaw,sunPitch));
+  gl.uniform1f(p.bound,model.diam*1.04);
+  gl.uniform1f(p.texel,1/sunMap.size);
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,sunMap.texture);gl.uniform1i(p.shadowMap,0);
+  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,heightMap.texture);gl.uniform1i(p.roofMap,1);
+  if(shadows){
+    gl.uniformMatrix4fv(p.lightVP,false,sunMap.matrix);
+    gl.uniformMatrix4fv(p.topVP,false,heightMap.matrix);
+    gl.uniform1i(p.base,true);
+    gl.uniform4f(p.floorPlane,model.center[0],model.low[1]-5,model.center[2],model.diam);
+    gl.bindVertexArray(receiver);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+  }
+  gl.uniform1i(p.base,false);drawMeshes();
+  updateOverlay(vp);
+}
+
+// Fit the campus outline between the controls, including on a narrow phone screen.
+function rectOf(element){
+  const r=element.getBoundingClientRect(),base=canvas.getBoundingClientRect();
+  return [r.left-base.left,r.top-base.top,r.right-base.left,r.bottom-base.top];
+}
+const blocks=()=>['heading','options','compass','tools','scale','hints'].map(id=>rectOf($(id))).filter(r=>r[2]>r[0]);
+function fitView(flat){
+  const ui=blocks(),a=model.samples;
+  const skip=Math.max(1,Math.floor(a.length/24000))*3;
+  const cx=width*.5,cy=height*(width<700&&height>480 ? .525 : .497);
+  const candidates=flat ? [[-model.north,Math.PI/2]] :
+    [22,34,-28,57,-54,72,-70,12,-14].flatMap(angle=>[38,46,54].map(e=>[angle*rad,e*rad]));
+  let best=-Infinity,result;
+  const projected=new Float32Array(Math.ceil(a.length/skip)*2);
+  for(const [yaw,pitch] of candidates){
+    const c=Math.cos(yaw),s=Math.sin(yaw),u=Math.sin(pitch),v=Math.cos(pitch);
+    let l=Infinity,r=-Infinity,t=Infinity,b=-Infinity,k=0;
+    for(let i=0;i<a.length;i+=skip){
+      const px=c*a[i]-s*a[i+2],py=(s*a[i]+c*a[i+2])*u-v*a[i+1];
+      l=Math.min(l,px);r=Math.max(r,px);t=Math.min(t,py);b=Math.max(b,py);
+      projected[k++]=px;projected[k++]=py;
+    }
+    const mx=(l+r)/2,my=(t+b)/2;
+    let zoom=Math.min(.939*width/(r-l),.917*height/(b-t));
+    for(const [x0,y0,x1,y1] of ui){
+      const left=x1<cx-10,right=x0>cx+10,above=y1<cy-10,below=y0>cy+10;
+      if(!(left||right||above||below))continue;
+      const dx=left?cx-x1-9:right?x0-cx-9:0;
+      const dy=above?cy-y1-9:below?y0-cy-9:0;
+      for(let i=0;i<k;i+=2){
+        const vx=(projected[i]-mx)*(left?-1:1),vy=(projected[i+1]-my)*(above?-1:1);
+        if((dx&&vx*zoom<dx)||(dy&&vy*zoom<dy))continue;
+        zoom=Math.min(zoom,Math.max(dx?dx/vx:0,dy?dy/vy:0));
+      }
+    }
+    const score=zoom*zoom*u*(1-.052*Math.abs(yaw+model.north)-.045*Math.abs(pitch-.82));
+    if(score>best){
+      best=score;
+      const side=mx+(width/2-cx)/zoom,yy=model.low[1]+model.size[1]*.16,
+            front=(my-(cy-height/2)/zoom+v*yy)/u;
+      result={x:c*side+s*front,y:yy,z:-s*side+c*front,yaw,pitch,span:height/zoom};
+    }
+  }
+  return result;
+}
+function schedule(){
+  if(!frame)frame=requestAnimationFrame(tick);
+}
+function tick(now){
+  frame=0;
+  if(tween){
+    const {from,to,start,duration}=tween;
+    const t=clamp((now-start)/duration,0,1),f=t*t*(3-2*t);
+    for(const field of ['x','y','z','yaw','pitch']) cam[field]=from[field]+(to[field]-from[field])*f;
+    cam.span=from.span*Math.pow(to.span/from.span,f);
+    if(t<1)schedule();else tween=null;
+  }
+  render(!!tween||pointers.size>0);
+}
+function flyTo(destination,duration=520){
+  if(!cam||matchMedia('(prefers-reduced-motion: reduce)').matches){
+    tween=null;cam=destination;
+  }else{
+    const delta=destination.yaw-cam.yaw;
+    destination.yaw=cam.yaw+Math.atan2(Math.sin(delta),Math.cos(delta));
+    tween={from:{...cam},to:destination,start:performance.now(),duration};
+  }
+  schedule();
+}
+function setPlan(value){
+  plan=value;setPressed('top',value);
+  $('top').title=value?'切换轴测':'切换俯视';
+  $('top').setAttribute('aria-label',$('top').title);
+  $('top').innerHTML=icon(value?'cube':'top');
+}
+function focusLandmark(index){
+  if(!model)return;
+  closePanels();selected=index;
+  for(let i=0;i<places.length;i++)places[i].setAttribute('aria-pressed',String(selected===i));
+  if(index<0){schedule();return}
+  const lm=model.landmarks[index];
+  const span=Math.max(210,model.diam*.152)*Math.max(1,height/width*.86);
+  overview=false;flyTo({x:lm.x,y:lm.y*.48,z:lm.z,span,yaw:cam.yaw,pitch:plan?Math.PI/2:.83},670);
+}
+function restore(){
+  if(!model)return;
+  focusLandmark(-1);overview=true;setPlan(false);flyTo(fitView(false));
+}
+function updateOverlay(matrix){
+  const degrees=(cam.yaw+model.north)/rad;
+  $('needle').style.transform='rotate('+degrees+'deg)';
+  const maxMetres=clamp(width*.145,46,104)*cam.span/height;
+  const power=10**Math.floor(Math.log10(maxMetres)),val=maxMetres/power;
+  const metres=power*(val>=5?5:val>=2?2:1);
+  $('rule').style.width=(height*metres/cam.span)+'px';
+  $('rule').textContent=Number(metres.toPrecision(3))+' m';
+  const occupied=blocks();
+  const indices=pinList.map((_,i)=>i).sort((a,b)=>Number(b===selected)-Number(a===selected));
+  for(const i of indices){
+    const {x,y,z}=model.landmarks[i],pin=pinList[i],el=pin.el,sel=i===selected;
+    const w=sel?pin.w:pin.w-19;
+    const px=Math.round((1+matrix[0]*x+matrix[4]*y+matrix[8]*z+matrix[12])*width*.5);
+    const py=Math.round((1-matrix[1]*x-matrix[5]*y-matrix[9]*z-matrix[13])*height*.5);
+    const l=px-w/2,t=py-43,r=px+w/2,b=py+2;
+    el.hidden=(!sel&&!labels)||l<5||r>width-5||t<5||b>height-3||
+      occupied.some(box=>r+5>box[0]&&l-5<box[2]&&b+4>box[1]&&t-4<box[3]);
+    if(el.hidden)continue;
+    el.classList.toggle('selected',sel);
+    el.lastElementChild.hidden=!sel;
+    el.style.transform='translate('+Math.round(l)+'px,'+t+'px)';
+    occupied.push([l,t,r,b]);
+  }
+}
+function buildControls(){
+  selected=-1;pinList=[];places=[];
+  $('pins').replaceChildren();$('places').replaceChildren();$('layers').replaceChildren();
+  model.landmarks.forEach(({name},i)=>{
+    const link=document.createElement('button');
+    const number=document.createElement('small');
+    number.textContent=String(i+1).padStart(2,'0');
+    link.append(number,name);
+    link.onclick=()=>focusLandmark(i);
+    $('places').append(link);places.push(link);
+    const el=document.createElement('button'),close=document.createElement('span');
+    close.innerHTML=icon('close');
+    el.className='pin';el.append(name,close);el.onclick=()=>focusLandmark(selected===i?-1:i);
+    $('pins').append(el);pinList.push({el});
+  });
+  for(const pin of pinList)pin.w=pin.el.offsetWidth;
+  $('fly').disabled=$('labels').disabled=!places.length;
+  const used=new Set(model.calls.map(c=>c.layer));
+  for(const [key,label] of Object.entries(layerNames)){
+    if(!used.has(key))continue;
+    const option=document.createElement('button');option.id='layer-'+key;
+    option.innerHTML=label+icon('check');
+    option.setAttribute('aria-pressed',String(!hidden.has(key)));
+    option.onclick=()=>{
+      if(hidden.has(key))hidden.delete(key);else hidden.add(key);
+      option.setAttribute('aria-pressed',String(!hidden.has(key)));
+      if(key==='roads'&&$('layer-detail')){
+        $('layer-detail').disabled=hidden.has('roads');
+        $('layer-detail').setAttribute('aria-pressed',String(!hidden.has('roads')&&!hidden.has('detail')));
+      }
+      shadowDirty=true;schedule();
+    };
+    $('layers').append(option);
+  }
+}
+const menus={fly:'places',layerToggle:'layers'};
+function closePanels(){
+  for(const [button,panel] of Object.entries(menus)){
+    $(button).setAttribute('aria-expanded','false');$(panel).hidden=true;
+  }
+}
+for(const [button,panel] of Object.entries(menus)){
+  $(button).onclick=()=>{
+    const open=$(panel).hidden;
+    closePanels();
+    if(open){$(panel).hidden=false;$(button).setAttribute('aria-expanded','true')}
+  };
+}
+document.addEventListener('pointerdown',e=>{
+  if(!e.target.closest('.panel,#fly,#layerToggle'))closePanels();
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closePanels()});
+let currentFile;
+const posters={siping:['__SP_WIDE__','__SP_DETAIL__'],jiading:['__JD_WIDE__','__JD_DETAIL__']};
+function showPosters(id,message){
+  document.body.classList.add('still');
+  $('still').hidden=false;
+  const caption=campuses[id][0];
+  document.title=caption+' · 同济大学校园三维图集';
+  let detail=false;
+  function show(){
+    const data=posters[id][Number(detail)];
+    $('poster').alt=caption+(detail?'图书馆近景':'模型鸟瞰');
+    $('poster').src=data.startsWith('__')?'previews/'+id+(detail?'-detail':'')+'.jpg':'data:image/jpeg;base64,'+data;
+    $('swap').textContent=detail?'查看全景':'查看近景';
+  }
+  $('reason').textContent=message;
+  $('swap').onclick=()=>{detail=!detail;show()};
+  $('openModel').hidden=!gl||!embedded[id].startsWith('__');
+  $('openModel').onclick=()=>$('localGLB').click();
+  $('save').disabled=false;
+  show();
+}
+$('localGLB').addEventListener('change',async (e)=>{
+  const file=e.target.files[0];if(!file)return;
+  const id=location.hash==='#jiading'?'jiading':'siping';
+  if(file.name.toLowerCase()!==id+'.glb'){
+    $('reason').textContent='请为当前校区选择 '+id+'.glb';e.target.value='';return;
+  }
+  e.target.value='';
+  loadCampus(id,file);
+});
+async function loadCampus(id,file=null){
+  document.body.classList.remove('still');$('still').hidden=true;
+  const ticket=++requested;
+  closePanels();pointers.clear();tween=null;overview=true;setPlan(false);
+  for(const b of document.querySelectorAll('[data-campus]'))b.setAttribute('aria-pressed',String(b.dataset.campus===id));
+  const [name,en,no]=campuses[id];
+  $('en').textContent=en;$('no').textContent=no;document.querySelector('h1').textContent=name;
+  document.title=name+' · 同济大学校园三维图集';
+  $('notice').classList.remove('error');$('notice').textContent='正在载入校园模型';$('notice').hidden=false;
+  $('save').disabled=$('fly').disabled=$('layerToggle').disabled=true;
+  $('pins').replaceChildren();pinList=[];
+  release(model);model=null;cam=null;currentFile=null;
+  if(gl)gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  try{
+    if(!file&&location.protocol==='file:'&&embedded[id].startsWith('__')){
+      showPosters(id,gl?'选择 models 目录中的 '+id+'.glb 进入三维视图。':'当前设备未启用 WebGL 2，正在显示模型渲染图。');
+      return;
+    }
+    if(!gl&&embedded[id].startsWith('__')){
+      showPosters(id,'当前设备未启用 WebGL 2，正在显示模型渲染图。');
+      return;
+    }
+    const bytes=file?await file.arrayBuffer():await fetchModel(id);
+    if(ticket!==requested)return;
+    currentFile={id,bytes};$('save').disabled=false;
+    if(!gl){showPosters(id,'当前设备未启用 WebGL 2，正在显示模型渲染图。');return}
+    if(!sceneProgram) initRenderer();
+    width=Math.max(1,canvas.clientWidth);height=Math.max(1,canvas.clientHeight);
+    model=parse(id,bytes);shadowDirty=true;hidden.clear();
+    buildControls();$('layerToggle').disabled=false;
+    cam=fitView(false);
+    model.lightYaw=cam.yaw-.98;
+    render();$('notice').hidden=true;
+  }catch(e){
+    if(ticket===requested)showPosters(id,'三维视图暂不可用，正在显示渲染图。'+(file?' 请确认选择了配套文件。':''));
+    console.error(e);
+  }
+}
+$('save').onclick=()=>{
+  if(!currentFile){
+    const id=location.hash==='#jiading'?'jiading':'siping';
+    const link=document.createElement('a');
+    if(embedded[id].startsWith('__'))link.href='models/'+id+'.glb';
+    else link.href='data:application/gzip;base64,'+embedded[id];
+    link.download=id+(embedded[id].startsWith('__')?'.glb':'.glb.gz');
+    link.click();return;
+  }
+  const a=document.createElement('a');
+  const url=URL.createObjectURL(new Blob([currentFile.bytes],{type:'model/gltf-binary'}));
+  a.href=url;a.download=currentFile.id+'.glb';document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+};
+$('labels').onclick=()=>{
+  labels=!labels;setPressed('labels',labels);
+  if(!labels)focusLandmark(-1);schedule();
+};
+$('shadows').onclick=()=>{shadows=!shadows;setPressed('shadows',shadows);schedule()};
+$('fit').onclick=restore;
+$('compass').onclick=()=>{if(model){overview=false;flyTo({...cam,yaw:-model.north})}};
+$('top').onclick=()=>{
+  if(!model)return;
+  setPlan(!plan);
+  if(overview)flyTo(fitView(plan));else flyTo({...cam,pitch:plan?Math.PI/2:.81,yaw:plan?-model.north:cam.yaw});
+};
+function interact(){
+  tween=null;overview=false;
+}
+function pan(dx,dy){
+  const px=cam.span/height,c=Math.cos(cam.yaw),s=Math.sin(cam.yaw);
+  const side=dx*px,front=dy*px/Math.sin(cam.pitch);
+  cam.x-=c*side+s*front;
+  cam.z-=c*front-s*side;
+}
+function zoom(factor,x=width/2,y=height/2){
+  if(!cam)return;
+  interact();
+  const prev=cam.span;
+  cam.span=clamp(prev*factor,Math.max(30,model.diam*.021),model.diam*3*Math.max(height/width,1));
+  pan((x-width/2)*(1-prev/cam.span),(y-height/2)*(1-prev/cam.span));schedule();
+}
+function rotate(dx,dy){
+  if(!cam)return;
+  interact();
+  cam.yaw-=dx*.006;cam.pitch=clamp(cam.pitch+dy*.005,rad*12,Math.PI/2);
+  if(plan!==(cam.pitch===Math.PI/2))setPlan(cam.pitch===Math.PI/2);
+  schedule();
+}
+$('plus').onclick=()=>zoom(1/1.4);
+$('minus').onclick=()=>zoom(1.4);
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+canvas.addEventListener('wheel',e=>{
+  e.preventDefault();
+  zoom(Math.exp(clamp(e.deltaY*(e.deltaMode===1 ? .035 : .0015),-.42,.42)),e.offsetX,e.offsetY);
+},{passive:false});
+canvas.addEventListener('pointerdown',e=>{
+  if(!model)return;
+  canvas.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId,{x:e.offsetX,y:e.offsetY,move:e.button!==0||e.shiftKey});
+});
+canvas.addEventListener('pointermove',e=>{
+  const p=pointers.get(e.pointerId);
+  if(!p||!cam)return;
+  const x=e.offsetX,y=e.offsetY,dx=x-p.x,dy=y-p.y;
+  if(dx===0&&dy===0)return;
+  interact();
+  if(pointers.size===1){
+    if(p.move)pan(dx,dy);else rotate(dx,dy);
+  }else if(pointers.size===2){
+    const other=[...pointers.values()].find(q=>q!==p);
+    const old=Math.hypot(p.x-other.x,p.y-other.y),next=Math.hypot(x-other.x,y-other.y);
+    if(old>3&&next>3)zoom(old/next,(other.x+p.x)/2,(other.y+p.y)/2);
+    pan(dx/2,dy/2);
+  }
+  p.x=x;p.y=y;schedule();
+});
+for(const event of ['pointerup','pointercancel','lostpointercapture']){
+  canvas.addEventListener(event,e=>{if(pointers.delete(e.pointerId))schedule()});
+}
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey||!cam||e.target.closest('.panel'))return;
+  const action={'Home':restore,'+':()=>zoom(.8),'=':()=>zoom(.8),'-':()=>zoom(1.25),
+    ArrowLeft:()=>rotate(-18,0),ArrowRight:()=>rotate(18,0),
+    ArrowUp:()=>rotate(0,18),ArrowDown:()=>rotate(0,-18)}[e.key];
+  if(action){e.preventDefault();action()}
+});
+function resize(){
+  width=Math.max(1,canvas.clientWidth);height=Math.max(1,canvas.clientHeight);
+  if(model&&overview){tween=null;cam=fitView(plan)}
+  schedule();
+}
+for(const button of document.querySelectorAll('[data-campus]')){
+  button.onclick=()=>{
+    const id=button.dataset.campus;
+    if(model?.id===id)return;
+    if(location.hash!=='#'+id)location.hash=id;else if(!model)loadCampus(id);
+  };
+}
+function fromHash(){loadCampus(location.hash==='#jiading'?'jiading':'siping')}
+window.addEventListener('hashchange',fromHash);
+window.addEventListener('resize',resize);
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();failure('图形上下文已中断，正在恢复…')});
+canvas.addEventListener('webglcontextrestored',()=>{model=null;sceneProgram=null;fromHash()});
+resize();fromHash();
+</script>
+</body>
+</html>
